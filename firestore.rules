@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && (request.auth.uid == userId);
+      allow delete: if false;
+    }
+
+    // Smart bins
+    match /bins/{binId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(binId);
+      allow delete: if isSignedIn() && isValidId(binId);
+    }
+
+    // Vehicles
+    match /vehicles/{vehicleId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(vehicleId);
+      allow delete: if isSignedIn() && isValidId(vehicleId);
+    }
+
+    // Workers
+    match /workers/{workerId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(workerId);
+      allow delete: if isSignedIn() && isValidId(workerId);
+    }
+
+    // Collection Tasks
+    match /collection_tasks/{taskId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(taskId);
+      allow delete: if isSignedIn() && isValidId(taskId);
+    }
+
+    // Routes
+    match /routes/{routeId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(routeId);
+      allow delete: if isSignedIn() && isValidId(routeId);
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(notificationId);
+      allow delete: if isSignedIn() && isValidId(notificationId);
+    }
+
+    // Waste Classifications
+    match /waste_classifications/{classificationId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(classificationId);
+      allow update, delete: if isSignedIn() && isValidId(classificationId);
+    }
+
+    // Connection testing
+    match /test/{docId} {
+      allow read, write: if true;
+    }
+  }
+}

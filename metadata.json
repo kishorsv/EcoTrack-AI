@@ -1,0 +1,11 @@
+{
+  "name": "EcoTrack AI",
+  "description": "Next-generation AI Smart Waste Management & Urban Eco Intelligence Platform featuring interactive 3D Smart City Command Center, real-time IoT bin monitoring, automated routing, and Gemini AI waste analytics.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

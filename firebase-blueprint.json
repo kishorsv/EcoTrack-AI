@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access control",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "dispatcher", "operator", "viewer"] },
+        "organizationId": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "email", "role"]
+    },
+    "Bin": {
+      "title": "Smart Waste Bin",
+      "description": "IoT-connected smart waste bin telemetry and status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string", "maxLength": 30 },
+        "name": { "type": "string", "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 200 },
+        "zone": { "type": "string", "enum": ["Downtown Commercial", "Residential North", "Tech Innovation Park", "Harbor Promenade", "Suburban District"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "wasteType": { "type": "string", "enum": ["Organic", "Recycling", "General", "Hazardous", "E-Waste"] },
+        "fillLevel": { "type": "number" },
+        "capacityLiters": { "type": "number" },
+        "batteryLevel": { "type": "number" },
+        "temperature": { "type": "number" },
+        "status": { "type": "string", "enum": ["normal", "warning", "critical", "maintenance", "offline"] },
+        "lastCollection": { "type": "string" },
+        "sensorId": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "code", "wasteType", "fillLevel", "status"]
+    },
+    "Vehicle": {
+      "title": "Collection Vehicle",
+      "description": "Fleet truck tracking, fuel, capacity, and current driver assignment",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "plate": { "type": "string", "maxLength": 20 },
+        "model": { "type": "string", "maxLength": 80 },
+        "type": { "type": "string", "enum": ["Electric Heavy Hauler", "Hybrid Compactor", "Autonomous EcoPod", "Rapid Response Van"] },
+        "capacityTons": { "type": "number" },
+        "currentLoad": { "type": "number" },
+        "batteryOrFuel": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "idle", "maintenance", "returning"] },
+        "assignedDriver": { "type": "string" },
+        "currentRoute": { "type": "string" },
+        "speedKmh": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "plate", "model", "status"]
+    },
+    "Worker": {
+      "title": "Worker / Operator",
+      "description": "Field collection crew and depot maintenance technicians",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["Fleet Specialist", "Route Supervisor", "Depot Mechanic", "Environmental Tech"] },
+        "phone": { "type": "string" },
+        "status": { "type": "string", "enum": ["on_duty", "on_route", "break", "off_duty"] },
+        "assignedVehicle": { "type": "string" },
+        "shift": { "type": "string" },
+        "efficiencyRating": { "type": "number" },
+        "tasksCompleted": { "type": "number" }
+      },
+      "required": ["id", "name", "role", "status"]
+    },
+    "CollectionTask": {
+      "title": "Collection Task",
+      "description": "Dispatch task for bin emptying and maintenance",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "binId": { "type": "string" },
+        "binCode": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "cancelled"] },
+        "assignedTo": { "type": "string" },
+        "assignedVehicle": { "type": "string" },
+        "scheduledTime": { "type": "string" },
+        "completedAt": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["id", "binId", "priority", "status"]
+    },
+    "Route": {
+      "title": "Optimized Route",
+      "description": "AI-optimized collection journey with sequential stops",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 100 },
+        "zone": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "status": { "type": "string", "enum": ["planned", "in_transit", "completed"] },
+        "distanceKm": { "type": "number" },
+        "estimatedMinutes": { "type": "number" },
+        "stopsCount": { "type": "number" },
+        "stops": { "type": "string" },
+        "co2SavingsKg": { "type": "number" }
+      },
+      "required": ["id", "name", "status"]
+    },
+    "Notification": {
+      "title": "System Alert Notification",
+      "description": "Real-time alerts for bin overflows, sensor faults, and fleet alerts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["overflow", "sensor_anomaly", "battery_low", "maintenance", "system"] },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "title": { "type": "string", "maxLength": 150 },
+        "message": { "type": "string", "maxLength": 500 },
+        "targetId": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "type", "severity", "title", "message"]
+    },
+    "WasteClassification": {
+      "title": "Waste Classification Record",
+      "description": "History of Gemini AI waste scans, segregation tips, and carbon metrics",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "category": { "type": "string" },
+        "itemDetected": { "type": "string" },
+        "confidence": { "type": "number" },
+        "recyclability": { "type": "string" },
+        "segregationBin": { "type": "string" },
+        "carbonSavedKg": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "category", "itemDetected", "confidence"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "User" },
+      "description": "User profiles and RBAC permissions"
+    },
+    "/bins/{binId}": {
+      "schema": { "$ref": "Bin" },
+      "description": "Smart IoT waste bin stations across the urban sectors"
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "Vehicle" },
+      "description": "Collection trucks and transport vehicles"
+    },
+    "/workers/{workerId}": {
+      "schema": { "$ref": "Worker" },
+      "description": "Operational crew and supervisors"
+    },
+    "/collection_tasks/{taskId}": {
+      "schema": { "$ref": "CollectionTask" },
+      "description": "Active and scheduled collection pick-up tasks"
+    },
+    "/routes/{routeId}": {
+      "schema": { "$ref": "Route" },
+      "description": "Optimized smart city collection paths"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "Notification" },
+      "description": "System event alerts and telemetry triggers"
+    },
+    "/waste_classifications/{classificationId}": {
+      "schema": { "$ref": "WasteClassification" },
+      "description": "AI analysis logs from vision scans"
+    }
+  }
+}
