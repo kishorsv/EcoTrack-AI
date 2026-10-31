@@ -8,16 +8,39 @@ import {
   CheckCircle2,
   AlertTriangle,
   Menu,
+  Globe,
+  Shield,
+  Bot,
+  ChevronDown,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { UserRole } from '../types';
 
 interface HeaderProps {
   onToggleMobileMenu?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
-  const { notifications, unreadAlertsCount, markAllNotificationsRead, navigateTo, user, showToast } = useApp();
+  const {
+    notifications,
+    emergencyAlerts,
+    unreadAlertsCount,
+    markAllNotificationsRead,
+    navigateTo,
+    user,
+    showToast,
+    cities,
+    currentCityId,
+    selectCity,
+    currentCity,
+    userRole,
+    switchRole,
+    setIsEcoBotOpen,
+  } = useApp();
+
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
+  const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [generatingReport, setGeneratingReport] = useState(false);
 
   const handleDownloadReport = async () => {
@@ -29,10 +52,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           period: 'Monthly Urban Cycle (Jun 2024)',
-          totalBins: 342,
+          totalBins: currentCity.activeBins,
           totalCollectedTons: '1,248.5',
-          diversionRate: '68.4',
-          topZone: 'Downtown Metropolitan Core',
+          diversionRate: currentCity.diversionRate.toString(),
+          topZone: `${currentCity.name} Central Sector`,
         }),
       });
 
@@ -47,9 +70,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
     }
   };
 
+  const activeEmergencies = emergencyAlerts.filter((a) => a.status === 'active');
+
   return (
-    <header className="h-16 border-b border-slate-800/80 bg-[#070b13]/90 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-20">
-      {/* Left title / Mobile trigger */}
+    <header className="h-16 border-b border-slate-800/80 bg-[#070b13]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+      {/* Left: Mobile trigger & Multi-City Switcher (Module 9) */}
       <div className="flex items-center gap-3">
         <button
           onClick={onToggleMobileMenu}
@@ -58,32 +83,129 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-400">
+        {/* Multi-City Dropdown Selector */}
+        <div className="relative">
+          <button
+            onClick={() => setShowCityDropdown(!showCityDropdown)}
+            className="flex items-center gap-2 bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/30 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm"
+          >
+            <Globe className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="max-w-[130px] sm:max-w-none truncate">{currentCity.name}</span>
+            <ChevronDown className="w-3 h-3 text-slate-400" />
+          </button>
+
+          {showCityDropdown && (
+            <div className="absolute left-0 mt-2 w-64 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl p-2 z-50 text-xs animate-fade-in">
+              <div className="px-3 py-1.5 text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+                Select Municipal Jurisdiction
+              </div>
+              {cities.map((city) => (
+                <button
+                  key={city.id}
+                  onClick={() => {
+                    selectCity(city.id);
+                    setShowCityDropdown(false);
+                  }}
+                  className={`w-full text-left p-2.5 rounded-xl transition flex items-center justify-between ${
+                    city.id === currentCityId
+                      ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30'
+                      : 'hover:bg-slate-900 text-slate-300'
+                  }`}
+                >
+                  <div>
+                    <p className="font-semibold">{city.name}</p>
+                    <p className="text-[10px] text-slate-500">{city.region}, {city.country}</p>
+                  </div>
+                  <span className="text-[10px] font-mono text-emerald-400">{city.activeBins} Bins</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Live Grid Indicator */}
+        <div className="hidden xl:flex items-center gap-2 text-xs font-mono text-slate-400 pl-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>CONNECTED TO SMART CITY GRID</span>
-          <span className="text-slate-600">/</span>
-          <span className="text-emerald-400 font-semibold">IOT SENSORS LIVE</span>
+          <span className="text-emerald-400 font-semibold">{currentCity.cleanlinessScore}/10 CLEANLINESS</span>
         </div>
       </div>
 
-      {/* Right Action Bar (from Screenshot 191156) */}
-      <div className="flex items-center gap-3">
-        {/* Date Range Pill */}
-        <div className="hidden md:flex items-center gap-2 bg-slate-900/80 border border-slate-800 px-3.5 py-1.5 rounded-xl text-xs text-slate-300 font-medium">
-          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-          <span>May 12 – Jun 12, 2024</span>
+      {/* Right Action Bar */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Role Permissions Switcher Pill */}
+        <div className="relative hidden md:block">
+          <button
+            onClick={() => setShowRoleDropdown(!showRoleDropdown)}
+            className="flex items-center gap-1.5 bg-slate-900/80 border border-slate-800 hover:border-slate-700 px-2.5 py-1.5 rounded-xl text-xs text-slate-300 font-medium"
+          >
+            <Shield className="w-3 h-3 text-cyan-400" />
+            <span className="text-[11px] text-slate-400">Role:</span>
+            <span className="font-bold text-white text-[11px]">{userRole}</span>
+            <ChevronDown className="w-3 h-3 text-slate-500" />
+          </button>
+
+          {showRoleDropdown && (
+            <div className="absolute right-0 mt-2 w-52 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl p-2 z-50 text-xs animate-fade-in">
+              <div className="px-3 py-1.5 text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+                Switch Active Role
+              </div>
+              {(
+                [
+                  'Super Admin',
+                  'City Admin',
+                  'Operations Manager',
+                  'Supervisor',
+                  'Driver',
+                  'Citizen',
+                ] as UserRole[]
+              ).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => {
+                    switchRole(r);
+                    setShowRoleDropdown(false);
+                  }}
+                  className={`w-full text-left p-2 rounded-lg transition text-xs ${
+                    userRole === r
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold'
+                      : 'hover:bg-slate-900 text-slate-300'
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+
+        {/* EcoBot Trigger Button */}
+        <button
+          onClick={() => setIsEcoBotOpen(true)}
+          className="flex items-center gap-1.5 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 hover:from-emerald-500/30 hover:to-cyan-500/30 border border-emerald-500/30 text-emerald-300 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-sm"
+        >
+          <Bot className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="hidden sm:inline">EcoBot AI</span>
+        </button>
+
+        {/* Emergency Alerts Indicator if any active */}
+        {activeEmergencies.length > 0 && (
+          <button
+            onClick={() => navigateTo('emergency-alerts')}
+            className="flex items-center gap-1.5 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 px-2.5 py-1.5 rounded-xl text-xs font-bold transition animate-pulse"
+          >
+            <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+            <span className="hidden sm:inline">{activeEmergencies.length} Emergencies</span>
+          </button>
+        )}
 
         {/* Download Report Button */}
         <button
           onClick={handleDownloadReport}
           disabled={generatingReport}
-          className="flex items-center gap-2 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition active:scale-95 disabled:opacity-50"
+          className="hidden lg:flex items-center gap-2 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition active:scale-95 disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden sm:inline">
-            {generatingReport ? 'Compiling AI Report...' : 'Download Report'}
-          </span>
+          <span>{generatingReport ? 'Compiling...' : 'PDF Report'}</span>
         </button>
 
         {/* Notification Bell with Badge & Dropdown */}
@@ -145,17 +267,17 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
               <button
                 onClick={() => {
                   setShowNotifDropdown(false);
-                  navigateTo('alerts');
+                  navigateTo('emergency-alerts');
                 }}
-                className="w-full mt-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-emerald-400 rounded-lg text-center font-semibold transition"
+                className="w-full mt-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-rose-400 rounded-lg text-center font-semibold transition"
               >
-                View all IoT alerts
+                View Emergency Operations Center
               </button>
             </div>
           )}
         </div>
 
-        {/* User Initials Avatar (like 'AG' in Screenshot 191156) */}
+        {/* User Initials Avatar */}
         <button
           onClick={() => navigateTo('profile')}
           className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/40 text-emerald-400 font-bold text-xs flex items-center justify-center hover:scale-105 transition shadow-lg shadow-emerald-500/10"

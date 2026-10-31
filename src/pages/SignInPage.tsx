@@ -20,7 +20,7 @@ export const SignInPage: React.FC = () => {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
-      loginAsDemo('admin');
+      loginAsDemo('Super Admin');
       showToast('Authenticated as Municipal Lead Operator');
     }, 600);
   };
@@ -43,7 +43,7 @@ export const SignInPage: React.FC = () => {
         {/* Quick 1-Click Demo Operator Access (Seamless) */}
         <div className="mb-6">
           <button
-            onClick={() => loginAsDemo('admin')}
+            onClick={() => loginAsDemo('Super Admin')}
             className="w-full py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 active:scale-95"
           >
             <Zap className="w-4 h-4 fill-slate-950" />

@@ -8,6 +8,13 @@ import {
   SystemNotification,
   WasteScanResult,
   UserProfile,
+  UserRole,
+  City,
+  CitizenComplaint,
+  EmergencyAlert,
+  OverflowPrediction,
+  RewardChallenge,
+  LeaderboardUser,
   PageId,
 } from '../types';
 import {
@@ -22,6 +29,12 @@ import {
   INITIAL_WORKERS,
   INITIAL_ROUTES,
   INITIAL_NOTIFICATIONS,
+  INITIAL_CITIES,
+  INITIAL_COMPLAINTS,
+  INITIAL_EMERGENCY_ALERTS,
+  INITIAL_PREDICTIONS,
+  INITIAL_CHALLENGES,
+  INITIAL_LEADERBOARD,
 } from '../services/firebase';
 import {
   collection,
@@ -45,6 +58,43 @@ interface AppContextType {
   notifications: SystemNotification[];
   wasteScans: WasteScanResult[];
   unreadAlertsCount: number;
+
+  // Multi-City Management (Module 9)
+  cities: City[];
+  currentCityId: string;
+  selectCity: (cityId: string) => void;
+  currentCity: City;
+
+  // Role Permissions
+  userRole: UserRole;
+  switchRole: (role: UserRole) => void;
+
+  // Citizen Portal (Module 4)
+  complaints: CitizenComplaint[];
+  addComplaint: (complaint: Omit<CitizenComplaint, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  updateComplaintStatus: (id: string, status: CitizenComplaint['status'], adminNotes?: string) => Promise<void>;
+
+  // Emergency Alert Center (Module 8)
+  emergencyAlerts: EmergencyAlert[];
+  acknowledgeEmergencyAlert: (id: string) => void;
+  resolveEmergencyAlert: (id: string, notes?: string) => void;
+  addEmergencyAlert: (alert: Omit<EmergencyAlert, 'id' | 'timestamp' | 'status'>) => void;
+
+  // AI Prediction Center (Module 3)
+  predictions: OverflowPrediction[];
+  refreshPredictions: () => void;
+
+  // Sustainability Rewards (Module 10)
+  challenges: RewardChallenge[];
+  claimChallengeReward: (id: string) => void;
+  leaderboard: LeaderboardUser[];
+  userPoints: number;
+
+  // EcoBot Chatbot (Module 7)
+  isEcoBotOpen: boolean;
+  setIsEcoBotOpen: (open: boolean) => void;
+
+  // Smart Bin CRUD
   addBin: (bin: Omit<SmartBin, 'id' | 'updatedAt'>) => Promise<void>;
   updateBin: (id: string, updates: Partial<SmartBin>) => Promise<void>;
   deleteBin: (id: string) => Promise<void>;
@@ -53,7 +103,7 @@ interface AppContextType {
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   loginWithGoogle: () => Promise<void>;
-  loginAsDemo: (role?: UserProfile['role']) => void;
+  loginAsDemo: (role?: UserRole) => void;
   logout: () => Promise<void>;
   selectedBinId: string | null;
   setSelectedBinId: (id: string | null) => void;
@@ -67,9 +117,46 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [currentPage, setCurrentPage] = useState<PageId>('landing');
   const [user, setUser] = useState<UserProfile | null>(() => {
     const saved = localStorage.getItem('ecotrack_user');
-    return saved ? JSON.parse(saved) : null;
+    return saved
+      ? JSON.parse(saved)
+      : {
+          uid: 'demo-lead-01',
+          email: 'operator@ecotrack.ai',
+          displayName: 'Alex Greenfield (Lead Dispatcher)',
+          photoURL: null,
+          role: 'Super Admin' as UserRole,
+          organization: 'Metro Urban Cleantech District',
+          cityId: 'city-sf',
+          points: 1450,
+          isDemo: true,
+        };
   });
   const [loadingAuth, setLoadingAuth] = useState<boolean>(true);
+
+  // Multi-City Management
+  const [cities] = useState<City[]>(INITIAL_CITIES);
+  const [currentCityId, setCurrentCityId] = useState<string>(() => {
+    return localStorage.getItem('ecotrack_cityId') || 'city-sf';
+  });
+
+  const currentCity = cities.find((c) => c.id === currentCityId) || cities[0];
+
+  const selectCity = (cityId: string) => {
+    setCurrentCityId(cityId);
+    localStorage.setItem('ecotrack_cityId', cityId);
+    const matched = cities.find((c) => c.id === cityId);
+    showToast(`Switched active command zone to ${matched?.name || cityId}`);
+  };
+
+  const userRole: UserRole = user?.role || 'Super Admin';
+  const switchRole = (role: UserRole) => {
+    if (user) {
+      const updated = { ...user, role };
+      setUser(updated);
+      localStorage.setItem('ecotrack_user', JSON.stringify(updated));
+      showToast(`User permission role updated to ${role}`);
+    }
+  };
 
   // Core Data States
   const [bins, setBins] = useState<SmartBin[]>(() => {
@@ -97,6 +184,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return saved ? JSON.parse(saved) : [];
   });
 
+  // Module 4: Citizen Complaints
+  const [complaints, setComplaints] = useState<CitizenComplaint[]>(() => {
+    const saved = localStorage.getItem('ecotrack_complaints');
+    return saved ? JSON.parse(saved) : INITIAL_COMPLAINTS;
+  });
+
+  // Module 8: Emergency Alerts
+  const [emergencyAlerts, setEmergencyAlerts] = useState<EmergencyAlert[]>(() => {
+    const saved = localStorage.getItem('ecotrack_emergency_alerts');
+    return saved ? JSON.parse(saved) : INITIAL_EMERGENCY_ALERTS;
+  });
+
+  // Module 3: Predictions
+  const [predictions, setPredictions] = useState<OverflowPrediction[]>(INITIAL_PREDICTIONS);
+
+  // Module 10: Rewards & Challenges
+  const [challenges, setChallenges] = useState<RewardChallenge[]>(() => {
+    const saved = localStorage.getItem('ecotrack_challenges');
+    return saved ? JSON.parse(saved) : INITIAL_CHALLENGES;
+  });
+  const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>(INITIAL_LEADERBOARD);
+  const [userPoints, setUserPoints] = useState<number>(() => {
+    return Number(localStorage.getItem('ecotrack_points')) || 1450;
+  });
+
+  // Module 7: EcoBot Chatbot state
+  const [isEcoBotOpen, setIsEcoBotOpen] = useState(false);
+
   const [selectedBinId, setSelectedBinId] = useState<string | null>('bin-101');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -114,18 +229,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           email: fbUser.email,
           displayName: fbUser.displayName || 'Operations Lead',
           photoURL: fbUser.photoURL,
-          role: 'admin',
+          role: 'Super Admin',
           organization: 'Metro Urban Cleantech District',
+          cityId: currentCityId,
+          points: userPoints,
           isDemo: false,
         };
         setUser(profile);
         localStorage.setItem('ecotrack_user', JSON.stringify(profile));
-      } else {
-        // If not authenticated and no demo user, keep null
-        if (!user?.isDemo) {
-          setUser(null);
-          localStorage.removeItem('ecotrack_user');
-        }
       }
       setLoadingAuth(false);
     });
@@ -158,29 +269,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     localStorage.setItem('ecotrack_scans', JSON.stringify(wasteScans));
   }, [wasteScans]);
 
-  // Real-time Firestore sync when authenticated
   useEffect(() => {
-    if (!user || user.isDemo) return;
+    localStorage.setItem('ecotrack_complaints', JSON.stringify(complaints));
+  }, [complaints]);
 
-    try {
-      const binsCol = collection(db, 'bins');
-      const unsubscribe = onSnapshot(binsCol, (snapshot) => {
-        if (!snapshot.empty) {
-          const loadedBins: SmartBin[] = [];
-          snapshot.forEach((doc) => {
-            loadedBins.push({ id: doc.id, ...(doc.data() as any) });
-          });
-          setBins(loadedBins);
-        }
-      }, (err) => {
-        console.warn('Firestore snapshot error (falling back to local):', err);
-      });
+  useEffect(() => {
+    localStorage.setItem('ecotrack_emergency_alerts', JSON.stringify(emergencyAlerts));
+  }, [emergencyAlerts]);
 
-      return () => unsubscribe();
-    } catch (e) {
-      console.warn('Firestore listener setup failed:', e);
-    }
-  }, [user]);
+  useEffect(() => {
+    localStorage.setItem('ecotrack_challenges', JSON.stringify(challenges));
+  }, [challenges]);
+
+  useEffect(() => {
+    localStorage.setItem('ecotrack_points', userPoints.toString());
+  }, [userPoints]);
 
   const navigateTo = (page: PageId) => {
     setCurrentPage(page);
@@ -197,11 +300,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } catch (err: any) {
       console.error('Google sign-in error:', err);
       showToast(err.message || 'Sign in failed. Using Operator session.');
-      loginAsDemo('admin');
+      loginAsDemo('Super Admin');
     }
   };
 
-  const loginAsDemo = (role: UserProfile['role'] = 'admin') => {
+  const loginAsDemo = (role: UserRole = 'Super Admin') => {
     const demoProfile: UserProfile = {
       uid: 'demo-operator-01',
       email: 'operator@ecotrack.ai',
@@ -209,11 +312,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       photoURL: null,
       role,
       organization: 'Central Eco-District Command',
+      cityId: currentCityId,
+      points: userPoints,
       isDemo: true,
     };
     setUser(demoProfile);
     localStorage.setItem('ecotrack_user', JSON.stringify(demoProfile));
-    showToast(`Logged in as ${demoProfile.displayName}`);
+    showToast(`Logged in as ${demoProfile.displayName} (${role})`);
     navigateTo('dashboard');
   };
 
@@ -234,13 +339,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const newBin: SmartBin = {
       ...binData,
       id: newId,
+      cityId: currentCityId,
       updatedAt: new Date().toISOString(),
       historicalFills: [binData.fillLevel],
     };
 
     setBins((prev) => [newBin, ...prev]);
 
-    // Try Firestore write
     if (user && !user.isDemo) {
       try {
         await setDoc(doc(db, 'bins', newId), newBin);
@@ -312,7 +417,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const addWasteScan = (scan: WasteScanResult) => {
     setWasteScans((prev) => [scan, ...prev]);
-    showToast(`AI Classified: ${scan.itemDetected} (${scan.confidence}%)`);
+    // Reward points for scanning
+    setUserPoints((p) => p + 25);
+    showToast(`AI Classified: ${scan.itemDetected} (+25 Sustainability Points!)`);
   };
 
   const markNotificationRead = (id: string) => {
@@ -326,7 +433,123 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('All notifications marked as read');
   };
 
-  const unreadAlertsCount = notifications.filter((n) => !n.read).length;
+  // Module 4: Citizen Complaints
+  const addComplaint = async (complaintData: Omit<CitizenComplaint, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const newId = `cmp-${Date.now().toString().slice(-4)}`;
+    const newComplaint: CitizenComplaint = {
+      ...complaintData,
+      id: newId,
+      status: 'Submitted',
+      cityId: currentCityId,
+      createdAt: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      updatedAt: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      pointsAwarded: 50,
+    };
+
+    setComplaints((prev) => [newComplaint, ...prev]);
+    setUserPoints((p) => p + 50);
+
+    // Also trigger an emergency alert if hazardous or major overflow
+    if (complaintData.category === 'Hazardous Waste' || complaintData.category === 'Overflowing Bin') {
+      const alert: EmergencyAlert = {
+        id: `emg-${Date.now().toString().slice(-4)}`,
+        title: `Citizen Alert: ${complaintData.title}`,
+        category: complaintData.category === 'Hazardous Waste' ? 'hazardous_waste' : 'critical_overflow',
+        severity: complaintData.category === 'Hazardous Waste' ? 'high' : 'medium',
+        location: complaintData.location,
+        cityId: currentCityId,
+        timestamp: 'Just now',
+        status: 'active',
+        incidentNotes: complaintData.description,
+      };
+      setEmergencyAlerts((prev) => [alert, ...prev]);
+    }
+
+    showToast('Citizen report submitted! +50 EcoPoints awarded.');
+  };
+
+  const updateComplaintStatus = async (id: string, status: CitizenComplaint['status'], adminNotes?: string) => {
+    setComplaints((prev) =>
+      prev.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              status,
+              adminNotes: adminNotes || c.adminNotes,
+              updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            }
+          : c
+      )
+    );
+    showToast(`Complaint status updated to: ${status}`);
+  };
+
+  // Module 8: Emergency Alerts
+  const acknowledgeEmergencyAlert = (id: string) => {
+    setEmergencyAlerts((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, status: 'acknowledged' } : a))
+    );
+    showToast('Incident acknowledged by command center');
+  };
+
+  const resolveEmergencyAlert = (id: string, notes?: string) => {
+    setEmergencyAlerts((prev) =>
+      prev.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              status: 'resolved',
+              incidentNotes: notes ? `${a.incidentNotes || ''} | Resolved: ${notes}` : a.incidentNotes,
+            }
+          : a
+      )
+    );
+    showToast('Incident marked as resolved and closed.');
+  };
+
+  const addEmergencyAlert = (alertData: Omit<EmergencyAlert, 'id' | 'timestamp' | 'status'>) => {
+    const alert: EmergencyAlert = {
+      ...alertData,
+      id: `emg-${Date.now().toString().slice(-4)}`,
+      timestamp: 'Just now',
+      status: 'active',
+      cityId: currentCityId,
+    };
+    setEmergencyAlerts((prev) => [alert, ...prev]);
+    showToast(`EMERGENCY ALERT TRIGGERED: ${alert.title}`);
+  };
+
+  // Module 3: Predictions
+  const refreshPredictions = () => {
+    setPredictions((prev) =>
+      prev.map((p) => {
+        const targetBin = bins.find((b) => b.id === p.binId);
+        const fill = targetBin ? targetBin.fillLevel : p.currentFill;
+        const hours = fill >= 90 ? 0.3 : fill >= 80 ? 1.4 : fill >= 65 ? 3.8 : 6.5;
+        return {
+          ...p,
+          currentFill: fill,
+          hoursUntilFull: hours,
+          riskLevel: fill >= 90 ? 'Critical' : fill >= 80 ? 'High' : fill >= 65 ? 'Moderate' : 'Low',
+        };
+      })
+    );
+    showToast('AI recalculating predictive fill gradients across all sectors');
+  };
+
+  // Module 10: Rewards
+  const claimChallengeReward = (id: string) => {
+    const challenge = challenges.find((c) => c.id === id);
+    if (!challenge || challenge.completed) return;
+
+    setChallenges((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, completed: true, progress: c.maxProgress } : c))
+    );
+    setUserPoints((p) => p + challenge.points);
+    showToast(`🎉 Challenge Completed! +${challenge.points} Points added to your account!`);
+  };
+
+  const unreadAlertsCount = notifications.filter((n) => !n.read).length + emergencyAlerts.filter((a) => a.status === 'active').length;
 
   return (
     <AppContext.Provider
@@ -342,6 +565,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         notifications,
         wasteScans,
         unreadAlertsCount,
+
+        cities,
+        currentCityId,
+        selectCity,
+        currentCity,
+
+        userRole,
+        switchRole,
+
+        complaints,
+        addComplaint,
+        updateComplaintStatus,
+
+        emergencyAlerts,
+        acknowledgeEmergencyAlert,
+        resolveEmergencyAlert,
+        addEmergencyAlert,
+
+        predictions,
+        refreshPredictions,
+
+        challenges,
+        claimChallengeReward,
+        leaderboard,
+        userPoints,
+
+        isEcoBotOpen,
+        setIsEcoBotOpen,
+
         addBin,
         updateBin,
         deleteBin,

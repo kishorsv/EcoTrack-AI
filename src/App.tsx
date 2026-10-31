@@ -18,6 +18,11 @@ import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { PredictionsPage } from './pages/PredictionsPage';
+import { CitizenPortalPage } from './pages/CitizenPortalPage';
+import { EmergencyAlertsPage } from './pages/EmergencyAlertsPage';
+import { RewardsPage } from './pages/RewardsPage';
+import { EcoBotChat } from './components/EcoBotChat';
 import { CheckCircle2, X } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -61,6 +66,14 @@ export const App: React.FC = () => {
         return <AnalyticsPage />;
       case 'alerts':
         return <AlertsPage />;
+      case 'predictions':
+        return <PredictionsPage />;
+      case 'citizen-portal':
+        return <CitizenPortalPage />;
+      case 'emergency-alerts':
+        return <EmergencyAlertsPage />;
+      case 'rewards':
+        return <RewardsPage />;
       case 'profile':
         return <ProfilePage />;
       case 'settings':
@@ -98,6 +111,9 @@ export const App: React.FC = () => {
           <main className="flex-1 pb-16">{renderCurrentPage()}</main>
         </div>
       </div>
+
+      {/* Persistent EcoBot AI Conversational Assistant */}
+      <EcoBotChat />
 
       {/* Toast Notification Banner */}
       {toastMessage && (

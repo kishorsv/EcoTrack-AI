@@ -9,13 +9,14 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { UserRole } from '../types';
 
 export const SignUpPage: React.FC = () => {
   const { loginAsDemo, navigateTo, showToast } = useApp();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [org, setOrg] = useState('');
-  const [role, setRole] = useState<'admin' | 'dispatcher' | 'operator'>('dispatcher');
+  const [role, setRole] = useState<UserRole>('Operations Manager');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,9 +90,9 @@ export const SignUpPage: React.FC = () => {
               onChange={(e) => setRole(e.target.value as any)}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
             >
-              <option value="admin">Operations Administrator (Full Grid Access)</option>
-              <option value="dispatcher">Route Dispatcher & Fleet Coordinator</option>
-              <option value="operator">Field Technician / Depot Operator</option>
+              <option value="Super Admin">Operations Administrator (Full Grid Access)</option>
+              <option value="Operations Manager">Route Dispatcher & Fleet Coordinator</option>
+              <option value="Supervisor">Field Technician / Depot Operator</option>
             </select>
           </div>
 
