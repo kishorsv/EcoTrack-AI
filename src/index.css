@@ -72,6 +72,23 @@
   100% { transform: scale(2.4); opacity: 0; }
 }
 
-.animate-radar-ping {
-  animation: radar-ping 2.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+/* Leaflet Dark Popup Customization */
+.leaflet-popup-content-wrapper {
+  background: rgba(10, 19, 32, 0.95) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.2) !important;
+  backdrop-filter: blur(12px) !important;
 }
+
+.leaflet-popup-tip {
+  background: rgba(10, 19, 32, 0.95) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+}
+
+.leaflet-container {
+  background: #060a12 !important;
+  font-family: inherit !important;
+}
+
