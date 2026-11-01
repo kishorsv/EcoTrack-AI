@@ -279,4 +279,5 @@ export type PageId =
   | 'predictions'
   | 'citizen-portal'
   | 'emergency-alerts'
-  | 'rewards';
+  | 'rewards'
+  | 'system-health';

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
+import { EcoTrackLogo } from './EcoTrackLogo';
 
 interface HeaderProps {
   onToggleMobileMenu?: () => void;
@@ -82,6 +83,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
         >
           <Menu className="w-5 h-5" />
         </button>
+
+        <div className="lg:hidden">
+          <EcoTrackLogo variant="compact" size="sm" />
+        </div>
 
         {/* Multi-City Dropdown Selector */}
         <div className="relative">

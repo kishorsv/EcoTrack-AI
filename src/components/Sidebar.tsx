@@ -22,9 +22,11 @@ import {
   Award,
   Globe,
   Radio,
+  Server,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PageId } from '../types';
+import { EcoTrackLogo } from './EcoTrackLogo';
 
 export const Sidebar: React.FC = () => {
   const { currentPage, navigateTo, unreadAlertsCount, user, userPoints, userRole, logout, currentCity } = useApp();
@@ -71,6 +73,7 @@ export const Sidebar: React.FC = () => {
       groupTitle: 'Account & System',
       items: [
         { id: 'profile', label: 'Operator Profile', icon: <User className="w-4 h-4" /> },
+        { id: 'system-health', label: 'System Health & Audit', icon: <Server className="w-4 h-4 text-emerald-400" />, tag: 'Audit' },
         { id: 'settings', label: 'Settings & Config', icon: <Settings className="w-4 h-4" /> },
       ],
     },
@@ -80,24 +83,20 @@ export const Sidebar: React.FC = () => {
     <aside className="w-64 bg-[#080d16] border-r border-slate-800/80 flex flex-col justify-between shrink-0 h-screen sticky top-0 overflow-y-auto">
       <div>
         {/* Brand Header */}
-        <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
+        <div className="p-4 border-b border-slate-800/80">
           <button
             onClick={() => navigateTo('landing')}
-            className="flex items-center gap-3 text-left group"
+            className="flex items-center justify-between w-full group text-left"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/10 group-hover:border-emerald-400 transition">
-              <Leaf className="w-5 h-5 text-emerald-400" />
-            </div>
-            <div>
-              <div className="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
-                <span>EcoTrack</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  AI
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-400 font-mono truncate max-w-[130px]">{currentCity.name}</p>
-            </div>
+            <EcoTrackLogo variant="sidebar" size="md" />
           </button>
+          <div className="mt-2.5 flex items-center justify-between px-1 text-[10px] font-mono text-slate-400">
+            <span className="flex items-center gap-1.5 truncate">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="truncate">{currentCity.name}</span>
+            </span>
+            <span className="text-slate-500 font-bold shrink-0">v2.4</span>
+          </div>
         </div>
 
         {/* Navigation Groups */}

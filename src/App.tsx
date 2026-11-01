@@ -22,6 +22,7 @@ import { PredictionsPage } from './pages/PredictionsPage';
 import { CitizenPortalPage } from './pages/CitizenPortalPage';
 import { EmergencyAlertsPage } from './pages/EmergencyAlertsPage';
 import { RewardsPage } from './pages/RewardsPage';
+import { SystemHealthPage } from './pages/SystemHealthPage';
 import { EcoBotChat } from './components/EcoBotChat';
 import { CheckCircle2, X } from 'lucide-react';
 
@@ -76,6 +77,8 @@ export const App: React.FC = () => {
         return <RewardsPage />;
       case 'profile':
         return <ProfilePage />;
+      case 'system-health':
+        return <SystemHealthPage />;
       case 'settings':
         return <SettingsPage />;
       default:

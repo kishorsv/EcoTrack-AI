@@ -1,69 +1,100 @@
 import React, { useState } from 'react';
 import {
-  Leaf,
   Mail,
   Lock,
   ArrowRight,
   ShieldCheck,
   Zap,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { EcoTrackLogo } from '../components/EcoTrackLogo';
 
 export const SignInPage: React.FC = () => {
-  const { loginWithGoogle, loginAsDemo, navigateTo, showToast } = useApp();
+  const { loginWithGoogle, loginWithEmail, loginAsDemo, navigateTo, showToast } = useApp();
   const [email, setEmail] = useState('operator@ecotrack.ai');
-  const [password, setPassword] = useState('••••••••••••');
+  const [password, setPassword] = useState('EcoTrackSecure#2026');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleEmailSubmit = (e: React.FormEvent) => {
+  const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
+    setErrorMessage(null);
+
+    const result = await loginWithEmail(email, password);
+    if (!result.success) {
+      // If user doesn't exist yet in Firebase Auth, offer immediate seamless demo session
+      setErrorMessage(
+        result.error || 'Authentication error. You may also use 1-click Operator demo access below.'
+      );
       setLoading(false);
-      loginAsDemo('Super Admin');
-      showToast('Authenticated as Municipal Lead Operator');
-    }, 600);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#060a12] flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#060a12] flex items-center justify-center p-4 relative overflow-hidden selection:bg-emerald-500/30 selection:text-emerald-300">
       {/* Background cyber grid */}
       <div className="absolute inset-0 bg-[radial-gradient(#10b98115_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
-      <div className="w-full max-w-md bg-slate-900/80 border border-slate-800 rounded-3xl p-8 shadow-2xl relative z-10 backdrop-blur-xl">
-        {/* Brand */}
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mb-3 shadow-lg shadow-emerald-500/10">
-            <Leaf className="w-6 h-6" />
-          </div>
-          <h1 className="text-2xl font-black text-white tracking-tight">EcoTrack AI</h1>
-          <p className="text-xs text-slate-400 mt-1">Smart Waste & Urban Eco Intelligence Command</p>
+      <div className="w-full max-w-md bg-[#080d16]/90 border border-slate-800 rounded-3xl p-8 shadow-2xl relative z-10 backdrop-blur-2xl">
+        {/* Brand Logo */}
+        <div className="flex flex-col items-center text-center mb-6">
+          <button onClick={() => navigateTo('landing')} className="mb-3 hover:opacity-90 transition">
+            <EcoTrackLogo variant="login" size="xl" />
+          </button>
+          <p className="text-xs text-slate-400">
+            Sign in to access your city command dashboard & IoT telemetry
+          </p>
         </div>
 
+        {/* Error notification banner if any */}
+        {errorMessage && (
+          <div className="mb-4 p-3 rounded-2xl bg-rose-950/40 border border-rose-500/50 flex items-start gap-2.5 text-xs text-rose-300 animate-fade-in">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <span>{errorMessage}</span>
+              <button
+                type="button"
+                onClick={() => loginAsDemo('Super Admin')}
+                className="block mt-1 font-bold text-emerald-400 hover:underline"
+              >
+                Sign in with Lead Operator Demo Credentials →
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Quick 1-Click Demo Operator Access (Seamless) */}
-        <div className="mb-6">
+        <div className="mb-5">
           <button
             onClick={() => loginAsDemo('Super Admin')}
-            className="w-full py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 active:scale-95"
+            className="w-full py-3 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 active:scale-95"
           >
             <Zap className="w-4 h-4 fill-slate-950" />
-            <span>Launch Operator Demo (Instant Access)</span>
+            <span>Launch Operator Sandbox (Instant Access)</span>
           </button>
         </div>
 
-        <div className="relative my-6">
+        <div className="relative my-5">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-slate-800" />
           </div>
-          <div className="relative flex justify-center text-xs">
-            <span className="bg-slate-900 px-3 text-slate-500 font-mono">OR SIGN IN WITH</span>
+          <div className="relative flex justify-center text-[10px] font-mono">
+            <span className="bg-[#080d16] px-3 text-slate-500 uppercase">Or Sign In with Credentials</span>
           </div>
         </div>
 
         {/* Google OAuth Firebase */}
         <button
+          type="button"
           onClick={loginWithGoogle}
-          className="w-full py-2.5 bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700/80 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 mb-6"
+          className="w-full py-2.5 bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700/80 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 mb-5"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path
@@ -89,7 +120,7 @@ export const SignInPage: React.FC = () => {
         {/* Email & Password Form */}
         <form onSubmit={handleEmailSubmit} className="space-y-4">
           <div>
-            <label className="text-[11px] font-mono text-slate-400 block mb-1">Operator Email</label>
+            <label className="text-[11px] font-mono text-slate-400 block mb-1">Municipal or Citizen Email</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -97,6 +128,7 @@ export const SignInPage: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                placeholder="name@city.gov or user@gmail.com"
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -110,37 +142,63 @@ export const SignInPage: React.FC = () => {
                 onClick={() => navigateTo('forgot-password')}
                 className="text-[11px] text-emerald-400 hover:underline"
               >
-                Forgot?
+                Forgot password?
               </button>
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-10 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0"
+              />
+              <span>Remember session</span>
+            </label>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl transition border border-slate-700"
+            className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 disabled:opacity-50"
           >
-            {loading ? 'Authenticating...' : 'Sign In with Email'}
+            {loading ? (
+              <span>Authenticating...</span>
+            ) : (
+              <>
+                <span>Sign In to Platform</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
 
-        <div className="mt-6 text-center text-xs text-slate-400">
-          <span>Don't have an operator profile? </span>
+        <div className="mt-6 pt-5 border-t border-slate-800/80 text-center text-xs text-slate-400">
+          <span>Don't have an account yet? </span>
           <button
             onClick={() => navigateTo('signup')}
             className="text-emerald-400 font-bold hover:underline"
           >
-            Register Organization
+            Create EcoTrack profile
           </button>
         </div>
       </div>

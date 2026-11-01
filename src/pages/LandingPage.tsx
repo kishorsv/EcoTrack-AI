@@ -19,6 +19,7 @@ import {
   Radio,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { EcoTrackLogo } from '../components/EcoTrackLogo';
 
 export const LandingPage: React.FC = () => {
   const { navigateTo, bins, vehicles } = useApp();
@@ -27,20 +28,9 @@ export const LandingPage: React.FC = () => {
     <div className="min-h-screen bg-[#060a12] text-slate-100 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-300">
       {/* Top Navbar */}
       <nav className="h-20 border-b border-slate-800/80 bg-[#060a12]/80 backdrop-blur-xl sticky top-0 z-50 px-6 lg:px-12 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/10">
-            <Leaf className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-lg font-black tracking-tight text-white flex items-center gap-1.5">
-              <span>EcoTrack</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
-                AI
-              </span>
-            </div>
-            <p className="text-[10px] font-mono text-slate-400">Urban Waste & Eco Intelligence</p>
-          </div>
-        </div>
+        <button onClick={() => navigateTo('landing')} className="flex items-center text-left">
+          <EcoTrackLogo variant="full" size="lg" />
+        </button>
 
         {/* Center links */}
         <div className="hidden md:flex items-center gap-8 text-xs font-semibold text-slate-300">

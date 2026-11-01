@@ -2,11 +2,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Default deny all
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
     function isSignedIn() {
       return request.auth != null;
     }
@@ -15,7 +10,12 @@ service cloud.firestore {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // User profiles
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User accounts and profiles
     match /users/{userId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.auth.uid == userId;
@@ -23,21 +23,58 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Smart bins
+    // Organizations and Municipalities
+    match /organizations/{orgId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(orgId);
+    }
+
+    // Cities and Metropolitan Zones
+    match /cities/{cityId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(cityId);
+    }
+
+    match /city_zones/{zoneId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(zoneId);
+    }
+
+    // Smart bins and sensor readings
     match /bins/{binId} {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn() && isValidId(binId);
       allow delete: if isSignedIn() && isValidId(binId);
+
+      match /sensor_readings/{readingId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && isValidId(readingId);
+      }
     }
 
-    // Vehicles
+    match /bin_sensor_readings/{readingId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(readingId);
+    }
+
+    // Vehicles and Fleet Tracking
     match /vehicles/{vehicleId} {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn() && isValidId(vehicleId);
       allow delete: if isSignedIn() && isValidId(vehicleId);
     }
 
-    // Workers
+    match /fleet_locations/{locId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(locId);
+    }
+
+    match /drivers/{driverId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(driverId);
+    }
+
+    // Workers & Field Crew
     match /workers/{workerId} {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn() && isValidId(workerId);
@@ -51,28 +88,127 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(taskId);
     }
 
-    // Routes
+    // Routes and stops
     match /routes/{routeId} {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn() && isValidId(routeId);
       allow delete: if isSignedIn() && isValidId(routeId);
+
+      match /stops/{stopId} {
+        allow read, write: if isSignedIn() && isValidId(stopId);
+      }
     }
 
-    // Notifications
+    match /route_stops/{stopId} {
+      allow read, write: if isSignedIn() && isValidId(stopId);
+    }
+
+    // Notifications and system alerts
     match /notifications/{notificationId} {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn() && isValidId(notificationId);
       allow delete: if isSignedIn() && isValidId(notificationId);
     }
 
-    // Waste Classifications
-    match /waste_classifications/{classificationId} {
+    match /alerts/{alertId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && isValidId(classificationId);
-      allow update, delete: if isSignedIn() && isValidId(classificationId);
+      allow write: if isSignedIn() && isValidId(alertId);
     }
 
-    // Connection testing
+    // Emergency incidents
+    match /emergency_alerts/{alertId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(alertId);
+    }
+
+    // Citizen Complaints and Lifecycle Updates
+    match /citizen_complaints/{complaintId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(complaintId);
+      allow update: if isSignedIn() && isValidId(complaintId);
+      allow delete: if false;
+
+      match /updates/{updateId} {
+        allow read, write: if isSignedIn() && isValidId(updateId);
+      }
+    }
+
+    match /complaint_updates/{updateId} {
+      allow read, write: if isSignedIn() && isValidId(updateId);
+    }
+
+    // AI Waste Vision Scans & Material Classifications
+    match /waste_scans/{scanId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(scanId);
+      allow delete: if isSignedIn() && isValidId(scanId);
+    }
+
+    match /waste_classifications/{classificationId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(classificationId);
+      allow delete: if isSignedIn() && isValidId(classificationId);
+    }
+
+    match /waste_predictions/{predId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(predId);
+    }
+
+    // Environmental metrics and ESG snapshots
+    match /environmental_metrics/{metricId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(metricId);
+    }
+
+    match /analytics_snapshots/{snapId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(snapId);
+    }
+
+    match /generated_reports/{reportId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(reportId);
+    }
+
+    // EcoCredits, Rewards & Challenges
+    match /reward_accounts/{accId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(accId);
+    }
+
+    match /reward_transactions/{txId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(txId);
+    }
+
+    match /challenges/{challengeId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(challengeId);
+    }
+
+    match /challenge_participants/{partId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(partId);
+    }
+
+    // Chat sessions and messages
+    match /chat_sessions/{sessionId} {
+      allow read, write: if isSignedIn() && isValidId(sessionId);
+    }
+
+    match /chat_messages/{msgId} {
+      allow read, write: if isSignedIn() && isValidId(msgId);
+    }
+
+    // System Audit Logs
+    match /audit_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(logId);
+      allow update, delete: if false;
+    }
+
+    // Diagnostic probing
     match /test/{docId} {
       allow read, write: if true;
     }

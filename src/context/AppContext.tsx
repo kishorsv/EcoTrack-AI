@@ -23,6 +23,9 @@ import {
   onAuthStateChanged,
   signInWithPopup,
   signOut,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   googleProvider,
   INITIAL_BINS,
   INITIAL_VEHICLES,
@@ -103,6 +106,9 @@ interface AppContextType {
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   loginWithGoogle: () => Promise<void>;
+  loginWithEmail: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
+  registerWithEmail: (email: string, pass: string, name: string, org?: string, role?: UserRole) => Promise<{ success: boolean; error?: string }>;
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
   loginAsDemo: (role?: UserRole) => void;
   logout: () => Promise<void>;
   selectedBinId: string | null;
@@ -301,6 +307,71 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       console.error('Google sign-in error:', err);
       showToast(err.message || 'Sign in failed. Using Operator session.');
       loginAsDemo('Super Admin');
+    }
+  };
+
+  const loginWithEmail = async (email: string, pass: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await signInWithEmailAndPassword(auth, email, pass);
+      if (res.user) {
+        showToast(`Welcome back, ${res.user.displayName || email}!`);
+        navigateTo('dashboard');
+        return { success: true };
+      }
+      return { success: false, error: 'User credential not found' };
+    } catch (err: any) {
+      console.warn('Firebase signInWithEmailAndPassword fallback:', err);
+      return { success: false, error: err.message || 'Invalid credentials' };
+    }
+  };
+
+  const registerWithEmail = async (
+    email: string,
+    pass: string,
+    name: string,
+    org?: string,
+    role: UserRole = 'Citizen'
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await createUserWithEmailAndPassword(auth, email, pass);
+      if (res.user) {
+        const newProfile: UserProfile = {
+          uid: res.user.uid,
+          email: res.user.email,
+          displayName: name,
+          photoURL: null,
+          role,
+          organization: org || 'EcoTrack Metropolitan Alliance',
+          cityId: currentCityId,
+          points: 500, // Starter bonus
+          isDemo: false,
+        };
+        setUser(newProfile);
+        localStorage.setItem('ecotrack_user', JSON.stringify(newProfile));
+        try {
+          await setDoc(doc(db, 'users', res.user.uid), newProfile);
+        } catch (dbErr) {
+          console.warn('Could not write user profile doc:', dbErr);
+        }
+        showToast(`Account successfully registered for ${name}!`);
+        navigateTo('dashboard');
+        return { success: true };
+      }
+      return { success: false, error: 'Registration failed' };
+    } catch (err: any) {
+      console.warn('Firebase createUserWithEmailAndPassword error:', err);
+      return { success: false, error: err.message || 'Registration failed' };
+    }
+  };
+
+  const resetPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      await sendPasswordResetEmail(auth, email);
+      showToast(`Password reset link dispatched to ${email}`);
+      return { success: true };
+    } catch (err: any) {
+      console.warn('Password reset error:', err);
+      return { success: false, error: err.message || 'Password reset failed' };
     }
   };
 
@@ -602,6 +673,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         markNotificationRead,
         markAllNotificationsRead,
         loginWithGoogle,
+        loginWithEmail,
+        registerWithEmail,
+        resetPassword,
         loginAsDemo,
         logout,
         selectedBinId,

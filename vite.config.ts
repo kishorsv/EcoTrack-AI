@@ -23,6 +23,22 @@ function geminiApiPlugin(): Plugin {
           return res.end();
         }
 
+        const endpoint = req.url.replace('/api/gemini/', '').split('?')[0];
+
+        // Handle GET /api/gemini/health
+        if (endpoint === 'health') {
+          res.statusCode = 200;
+          return res.end(JSON.stringify({
+            status: 'operational',
+            service: 'EcoTrack Gemini AI Backend',
+            model: 'gemini-3.8-flash',
+            timestamp: new Date().toISOString(),
+            uptimeSeconds: process.uptime(),
+            environment: 'production-ready',
+            apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
+          }));
+        }
+
         if (req.method !== 'POST') {
           res.statusCode = 405;
           return res.end(JSON.stringify({ error: 'Method not allowed' }));
@@ -169,12 +185,31 @@ Return STRICT JSON only.`;
           }
 
           if (endpoint === 'assistant-chat') {
-            const { message, history = [] } = body;
+            const { message, history = [], liveContext } = body;
+
+            const contextInstruction = liveContext
+              ? `\nCURRENT VERIFIED LIVE SYSTEM DATABASE TELEMETRY:
+- City: ${liveContext.cityName || 'San Francisco Metro'}
+- Total Smart Bins Monitored: ${liveContext.totalBins || 0}
+- Bins at Critical/High Overflow (>=80%): ${liveContext.criticalBins || 0}
+- Active Collection Fleet: ${liveContext.activeVehicles || 0}
+- Unresolved Emergency Incidents: ${liveContext.emergencyAlertsCount || 0}
+- Open Citizen Complaints: ${liveContext.openComplaints || 0}
+- User Role: ${liveContext.userRole || 'Super Admin'}
+- EcoCredits Balance: ${liveContext.userPoints || 0} pts
+
+GROUNDING RULES:
+1. Always reference this actual database state when the user asks about bin counts, vehicle status, emergency incidents, or city metrics.
+2. Distinguish verified facts from AI forecasts.
+3. If specific information is outside this dataset, state that clearly rather than inventing details.`
+              : '';
+
             const chat = ai.chats.create({
               model: 'gemini-3.8-flash',
               config: {
-                systemInstruction: `You are EcoTrack AI Assistant, an expert urban waste management & environmental sustainability AI. 
-You advise city planners, waste operators, and citizens on smart bin IoT monitoring, optimized route dispatch, waste segregation rules, recycling economics, composting, and carbon reduction metrics.
+                systemInstruction: `You are EcoTrack AI Assistant (EcoBot AI 2.0), the expert urban waste management & environmental sustainability AI. 
+You advise municipal operators, route dispatchers, and citizens on smart bin IoT monitoring, optimized route dispatch, waste segregation rules, recycling economics, composting, and carbon reduction metrics.
+${contextInstruction}
 Keep responses concise, helpful, data-driven, and actionable. Use bullet points where appropriate.`,
               },
             });

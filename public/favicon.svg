@@ -1,0 +1,23 @@
+<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="primary" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stopColor="#10b981" />
+      <stop offset="50%" stopColor="#06b6d4" />
+      <stop offset="100%" stopColor="#3b82f6" />
+    </linearGradient>
+    <linearGradient id="secondary" x1="44" y1="12" x2="12" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stopColor="#34d399" />
+      <stop offset="100%" stopColor="#059669" />
+    </linearGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stopColor="#a7f3d0" stopOpacity="1" />
+      <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="#080d16"/>
+  <path d="M 24 8 C 33 8 40 15 40 24 C 40 28.5 38 32 34 35" stroke="url(#primary)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 24 40 C 15 40 8 33 8 24 C 8 19.5 10 16 14 13" stroke="url(#secondary)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 16 32 C 16 20 24 14 34 14 C 34 24 28 32 16 32 Z" fill="url(#primary)" fill-opacity="0.3" stroke="url(#primary)" stroke-width="2"/>
+  <circle cx="24" cy="24" r="4.5" fill="url(#core)"/>
+  <circle cx="24" cy="24" r="2" fill="#ffffff"/>
+</svg>
