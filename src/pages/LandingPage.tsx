@@ -143,7 +143,7 @@ export const LandingPage: React.FC = () => {
         {/* Hero Interactive Visual Showcase (using Screenshot 191226) */}
         <div className="mt-14 w-full rounded-3xl overflow-hidden border border-emerald-500/30 shadow-2xl relative group bg-slate-950">
           <img
-            src="/public/assets/aistudio/Screenshot_2026-10-25_191226_403bfc50.png"
+            src="/assets/aistudio/Screenshot_2026-10-25_191226_403bfc50.png"
             alt="EcoTrack AI Smart Waste Management City Preview"
             className="w-full h-auto max-h-[580px] object-cover rounded-3xl group-hover:scale-[1.01] transition duration-700"
           />
@@ -348,7 +348,7 @@ export const LandingPage: React.FC = () => {
           <div className="flex-1 w-full max-w-md lg:max-w-none">
             <div className="rounded-2xl overflow-hidden border border-cyan-500/40 shadow-2xl shadow-cyan-500/10">
               <img
-                src="/public/assets/aistudio/Screenshot_2026-10-25_191250_23717e4e.png"
+                src="/assets/aistudio/Screenshot_2026-10-25_191250_23717e4e.png"
                 alt="3D Holographic City Pedestal"
                 className="w-full h-auto object-cover rounded-2xl"
               />

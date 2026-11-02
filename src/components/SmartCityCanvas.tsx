@@ -62,7 +62,7 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
     renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
 
     container.appendChild(renderer.domElement);
 
@@ -507,13 +507,14 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
     window.addEventListener('mouseup', onMouseUp);
     container.addEventListener('wheel', onWheel, { passive: false });
 
-    // Animation Loop
+    // Animation Loop using modern THREE.Timer API (replaces deprecated THREE.Clock)
     let animationFrameId: number;
-    let clock = new THREE.Clock();
+    const timer = new THREE.Timer();
 
-    const animate = () => {
-      const delta = clock.getDelta();
-      const time = clock.getElapsedTime();
+    const animate = (timestamp?: number) => {
+      timer.update(timestamp);
+      const delta = timer.getDelta();
+      const time = timer.getElapsed();
 
       // Truck animated loop along path
       const truckSpeed = 0.4;
@@ -542,7 +543,7 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
       animationFrameId = requestAnimationFrame(animate);
     };
 
-    animate();
+    animationFrameId = requestAnimationFrame(animate);
 
     const handleResize = () => {
       if (!container) return;
@@ -555,6 +556,7 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      timer.dispose();
       window.removeEventListener('resize', handleResize);
       container.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mousemove', onMouseMove);
