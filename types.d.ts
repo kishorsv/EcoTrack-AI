@@ -1,3 +1,6 @@
+/// <reference types="vite/client" />
+/// <reference types="@types/google.maps" />
+
 declare module 'troika-three-text' {
   export * from 'troika-types/packages/troika-three-text/dist/src/index';
 }

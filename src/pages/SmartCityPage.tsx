@@ -9,15 +9,18 @@ import {
   Trash2,
   Navigation,
   Activity,
-  AlertTriangle,
   RotateCw,
   Search,
+  Box,
+  Globe,
 } from 'lucide-react';
+import { CityExplorerMap } from '../components/maps/CityExplorerMap';
 
 export const SmartCityPage: React.FC = () => {
   const { bins, vehicles, selectedBinId, setSelectedBinId, collectBinNow, navigateTo } = useApp();
   const [selectedZone, setSelectedZone] = useState<ZoneName | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [twinMode, setTwinMode] = useState<'3d' | 'satellite'>('3d');
 
   const filteredBins = bins.filter((bin) => {
     const matchesZone = selectedZone === 'All' || bin.zone === selectedZone;
@@ -47,32 +50,55 @@ export const SmartCityPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Quick action buttons */}
-        <div className="flex items-center gap-2">
+        {/* Mode Switcher and action buttons */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-semibold">
+            <button
+              onClick={() => setTwinMode('3d')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                twinMode === '3d'
+                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span>3D Hologram Twin</span>
+            </button>
+            <button
+              onClick={() => setTwinMode('satellite')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                twinMode === 'satellite'
+                  ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>Aerial Satellite Map</span>
+            </button>
+          </div>
+
           <button
             onClick={() => navigateTo('route-planner')}
             className="px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition active:scale-95"
           >
             <Navigation className="w-4 h-4" />
-            <span>Generate Optimal Route</span>
-          </button>
-          <button
-            onClick={() => navigateTo('smart-bins')}
-            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-xl border border-slate-700 transition"
-          >
-            Manage Bins ({bins.length})
+            <span>Optimal Route</span>
           </button>
         </div>
       </div>
 
-      {/* Main 3D Canvas Viewport */}
-      <SmartCityCanvas
-        bins={bins}
-        vehicles={vehicles}
-        selectedBinId={selectedBinId}
-        onSelectBin={(id) => setSelectedBinId(id)}
-        onEmptyBin={(id) => collectBinNow(id)}
-      />
+      {/* Main Viewport: 3D Holographic Twin vs Photorealistic Aerial Google Maps */}
+      {twinMode === '3d' ? (
+        <SmartCityCanvas
+          bins={bins}
+          vehicles={vehicles}
+          selectedBinId={selectedBinId}
+          onSelectBin={(id) => setSelectedBinId(id)}
+          onEmptyBin={(id) => collectBinNow(id)}
+        />
+      ) : (
+        <CityExplorerMap />
+      )}
 
       {/* Bottom Control & Zone Filter Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

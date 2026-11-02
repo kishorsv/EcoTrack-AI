@@ -23,6 +23,7 @@ import {
   Globe,
   Radio,
   Server,
+  KeyRound,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PageId } from '../types';
@@ -74,6 +75,7 @@ export const Sidebar: React.FC = () => {
       items: [
         { id: 'profile', label: 'Operator Profile', icon: <User className="w-4 h-4" /> },
         { id: 'system-health', label: 'System Health & Audit', icon: <Server className="w-4 h-4 text-emerald-400" />, tag: 'Audit' },
+        { id: 'api-integrations', label: 'API & Integrations', icon: <KeyRound className="w-4 h-4 text-cyan-400" />, tag: 'Admin' },
         { id: 'settings', label: 'Settings & Config', icon: <Settings className="w-4 h-4" /> },
       ],
     },

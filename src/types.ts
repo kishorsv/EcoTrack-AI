@@ -280,4 +280,5 @@ export type PageId =
   | 'citizen-portal'
   | 'emergency-alerts'
   | 'rewards'
-  | 'system-health';
+  | 'system-health'
+  | 'api-integrations';

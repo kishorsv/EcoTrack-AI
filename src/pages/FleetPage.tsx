@@ -9,12 +9,16 @@ import {
   Wrench,
   ShieldCheck,
   Search,
+  Map as MapIcon,
+  LayoutGrid,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { FleetTrackingMap } from '../components/maps/FleetTrackingMap';
 
 export const FleetPage: React.FC = () => {
   const { vehicles, showToast } = useApp();
   const [search, setSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'map' | 'grid'>('map');
 
   const filtered = vehicles.filter(
     (v) =>
@@ -39,20 +43,51 @@ export const FleetPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search vehicle plate or model..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-          />
+        <div className="flex items-center gap-3">
+          {/* View Mode Toggle */}
+          <div className="flex items-center bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-semibold">
+            <button
+              onClick={() => setViewMode('map')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                viewMode === 'map'
+                  ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>Live GPS Map</span>
+            </button>
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                viewMode === 'grid'
+                  ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Fleet Cards</span>
+            </button>
+          </div>
+
+          <div className="relative w-full sm:w-60">
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search vehicle plate..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Fleet Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Main View: Live GPS Telemetry Map vs Cards Grid */}
+      {viewMode === 'map' ? (
+        <FleetTrackingMap />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {filtered.map((vehicle) => {
           const isBattery = vehicle.type.includes('Electric') || vehicle.type.includes('Autonomous');
           return (
@@ -130,6 +165,7 @@ export const FleetPage: React.FC = () => {
           );
         })}
       </div>
+      )}
     </div>
   );
 };

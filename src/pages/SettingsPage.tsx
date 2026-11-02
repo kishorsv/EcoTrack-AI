@@ -9,11 +9,14 @@ import {
   RefreshCw,
   Moon,
   Sparkles,
+  KeyRound,
+  ArrowRight,
+  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const SettingsPage: React.FC = () => {
-  const { showToast } = useApp();
+  const { showToast, navigateTo } = useApp();
 
   const [pollingRate, setPollingRate] = useState('30s');
   const [overflowThreshold, setOverflowThreshold] = useState('85');
@@ -31,6 +34,34 @@ export const SettingsPage: React.FC = () => {
         <p className="text-xs text-slate-400 mt-1">
           Configure smart sensor frequency, automated dispatch triggers, and AI neural model parameters.
         </p>
+      </div>
+
+      {/* Admin API & Integrations Callout */}
+      <div className="bg-gradient-to-r from-cyan-950/40 via-slate-900/60 to-emerald-950/40 border border-cyan-500/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+            <KeyRound className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-white">API & Cloud Integrations Center</h3>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
+                10 ACTIVE
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-1">
+              Google Maps Platform, Gemini 3.8 Flash, Firebase Firestore, Routes API, Places API, FCM & MQTT IoT.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => navigateTo('api-integrations')}
+          className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg flex items-center gap-2 transition active:scale-95 shrink-0"
+        >
+          <span>Open Integrations</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">

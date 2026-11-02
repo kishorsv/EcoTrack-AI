@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SmartBin, WasteType, ZoneName, BinStatus } from '../types';
-import { SmartBinsMap } from '../components/SmartBinsMap';
+import { SmartBinsGoogleMap } from '../components/maps/SmartBinsGoogleMap';
 
 export const SmartBinsPage: React.FC = () => {
   const { bins, addBin, updateBin, deleteBin, collectBinNow, selectedBinId, setSelectedBinId, navigateTo } = useApp();
@@ -250,18 +250,18 @@ export const SmartBinsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* LEAFLET GEOGRAPHIC MAP OVERLAY (when viewMode is 'split' or 'map') */}
+      {/* GOOGLE MAPS PLATFORM GEOGRAPHIC SMART BIN SENSOR MAP */}
       {(viewMode === 'split' || viewMode === 'map') && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-mono text-slate-400 px-1">
-            <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <Map className="w-3.5 h-3.5" />
-              <span>GEOGRAPHIC SMART BIN SENSOR MAP (LEAFLET ENGINE)</span>
+            <span className="flex items-center gap-1.5 text-cyan-400 font-semibold">
+              <Map className="w-3.5 h-3.5 text-emerald-400" />
+              <span>GOOGLE MAPS PLATFORM • REAL SATELLITE & SENSOR OVERLAY</span>
             </span>
-            <span>Click any marker for live telemetry or to empty bin</span>
+            <span>Click any marker for live telemetry or instant empty</span>
           </div>
 
-          <SmartBinsMap
+          <SmartBinsGoogleMap
             bins={filtered}
             selectedBinId={selectedBinId}
             onSelectBin={(id) => setSelectedBinId(id)}

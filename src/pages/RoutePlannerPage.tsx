@@ -12,9 +12,12 @@ import {
   AlertTriangle,
   Play,
   RotateCcw,
+  Map as MapIcon,
+  ListOrdered,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { OptimizedRoute, RouteStop, ZoneName } from '../types';
+import { RouteOptimizationMap } from '../components/maps/RouteOptimizationMap';
 
 export const RoutePlannerPage: React.FC = () => {
   const { bins, vehicles, routes, workers, showToast, collectBinNow } = useApp();
@@ -23,6 +26,7 @@ export const RoutePlannerPage: React.FC = () => {
   const [selectedZone, setSelectedZone] = useState<ZoneName>('Downtown Commercial');
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>(vehicles[0]?.id || 'veh-01');
   const [optimizing, setOptimizing] = useState<boolean>(false);
+  const [plannerMode, setPlannerMode] = useState<'map' | 'timeline'>('map');
 
   const activeRoute = routes.find((r) => r.id === selectedRouteId) || routes[0];
 
@@ -57,17 +61,48 @@ export const RoutePlannerPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={handleOptimizeNewRoute}
-          disabled={optimizing}
-          className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition active:scale-95 disabled:opacity-50"
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>{optimizing ? 'Calculating Waypoints...' : 'Re-Optimize Routes with AI'}</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {/* Mode Switcher */}
+          <div className="flex items-center bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-semibold">
+            <button
+              onClick={() => setPlannerMode('map')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                plannerMode === 'map'
+                  ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>Multi-Stop Route Map</span>
+            </button>
+            <button
+              onClick={() => setPlannerMode('timeline')}
+              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
+                plannerMode === 'timeline'
+                  ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <ListOrdered className="w-3.5 h-3.5" />
+              <span>Dispatch Queue</span>
+            </button>
+          </div>
+
+          <button
+            onClick={handleOptimizeNewRoute}
+            disabled={optimizing}
+            className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition active:scale-95 disabled:opacity-50"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{optimizing ? 'Calculating...' : 'AI Quick-Optimize'}</span>
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {plannerMode === 'map' ? (
+        <RouteOptimizationMap />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Active Route Overview & Route Picker (lg:col-span-5) */}
         <div className="lg:col-span-5 space-y-6">
           {/* Active Route Metrics Card */}
@@ -234,6 +269,7 @@ export const RoutePlannerPage: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };
