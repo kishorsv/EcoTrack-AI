@@ -6,6 +6,7 @@ import {
   useMap,
 } from '@vis.gl/react-google-maps';
 import { GoogleMapsProvider } from './GoogleMapsProvider';
+import { PlacesAutocompleteSearch } from './PlacesAutocompleteSearch';
 import {
   MAP_ID,
   ATTRIBUTION_ID,
@@ -22,6 +23,7 @@ import {
   Sparkles,
   MapPin,
   ExternalLink,
+  Target,
 } from 'lucide-react';
 
 interface LandmarkSpot {
@@ -116,45 +118,76 @@ export const CityExplorerMapInner: React.FC = () => {
   const [selectedSpot, setSelectedSpot] = useState<LandmarkSpot | null>(
     BERLIN_LANDMARKS[0]
   );
+  const [searchedLocation, setSearchedLocation] = useState<{
+    name: string;
+    formattedAddress: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [mapTypeId, setMapTypeId] = useState<'hybrid' | 'satellite' | 'roadmap'>(
     'hybrid'
   );
-  const [search, setSearch] = useState('Berliner Straße 33, Berlin');
 
   return (
     <div className="w-full h-[660px] bg-[#070b14] border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col relative">
-      {/* Top Left: Search & Transit Navigation Box (Faithful to Screenshot 9) */}
-      <div className="absolute top-4 left-4 z-20 w-80 bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3.5 shadow-2xl space-y-2.5">
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search address or landmark..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-sans shadow-inner"
-          />
-        </div>
+      {/* Top Left: Places Autocomplete & Transit Navigation Box (Faithful to Screenshot 9) */}
+      <div className="absolute top-4 left-4 z-20 w-84 bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3.5 shadow-2xl space-y-2.5">
+        <PlacesAutocompleteSearch
+          onPlaceSelect={(place) => {
+            setSearchedLocation(place);
+            setSelectedSpot(null);
+          }}
+          placeholder="Search any place, city, or street..."
+        />
 
-        {/* Quick Recent Search History */}
+        {/* Quick Recent Search / Suggested Queries */}
         <div className="space-y-1 text-[11px] text-slate-400">
-          <p className="flex items-center gap-1.5 px-1 py-0.5 hover:text-white cursor-pointer truncate">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-600" />
+          <p
+            onClick={() => {
+              setSearchedLocation({
+                name: 'Paddington Station',
+                formattedAddress: 'Praed St, London, United Kingdom',
+                lat: 51.5154,
+                lng: -0.1755,
+              });
+              setSelectedSpot(null);
+            }}
+            className="flex items-center gap-1.5 px-1 py-0.5 hover:text-cyan-300 cursor-pointer truncate transition"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
             <span>Paddington Station, Praed St, London</span>
           </p>
-          <p className="flex items-center gap-1.5 px-1 py-0.5 hover:text-white cursor-pointer truncate">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-600" />
+          <p
+            onClick={() => {
+              setSearchedLocation({
+                name: 'Victoria House',
+                formattedAddress: 'Southampton Row, London, United Kingdom',
+                lat: 51.5204,
+                lng: -0.1215,
+              });
+              setSelectedSpot(null);
+            }}
+            className="flex items-center gap-1.5 px-1 py-0.5 hover:text-cyan-300 cursor-pointer truncate transition"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
             <span>Victoria House, Southampton Row</span>
           </p>
         </div>
 
         {/* Route / Transit Button bar */}
         <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs">
-          <div className="text-[10px] font-mono text-slate-400">
-            <span>Öffentlicher Verkehr & Fahrrad</span>
+          <div className="text-[10px] font-mono text-slate-400 flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Google Places Autocomplete</span>
           </div>
           <button
-            onClick={() => alert(`Navigating to ${search}`)}
+            onClick={() => {
+              if (searchedLocation) {
+                alert(`Routing activated to: ${searchedLocation.formattedAddress}`);
+              } else {
+                alert('Select or search a location first using the Autocomplete bar above.');
+              }
+            }}
             className="px-2.5 py-1 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold rounded-lg border border-cyan-500/30 text-[11px] flex items-center gap-1 transition"
           >
             <Navigation className="w-3 h-3" />
@@ -254,6 +287,54 @@ export const CityExplorerMapInner: React.FC = () => {
                 </p>
               </div>
             </InfoWindow>
+          )}
+
+          {/* Searched Location Dropped Pin & Telemetry */}
+          {searchedLocation && (
+            <>
+              <AdvancedMarker
+                position={{ lat: searchedLocation.lat, lng: searchedLocation.lng }}
+                title={searchedLocation.name}
+              >
+                <div className="relative group cursor-pointer transition-transform duration-200 hover:scale-125">
+                  <span className="absolute -inset-2 rounded-full bg-cyan-400/40 animate-ping" />
+                  <div className="relative w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-600 to-emerald-500 border-2 border-white shadow-xl flex items-center justify-center text-slate-950">
+                    <Target className="w-4 h-4 text-white" />
+                  </div>
+                </div>
+              </AdvancedMarker>
+
+              <InfoWindow
+                position={{ lat: searchedLocation.lat, lng: searchedLocation.lng }}
+                onCloseClick={() => setSearchedLocation(null)}
+                headerDisabled
+              >
+                <div className="p-2.5 min-w-[240px] max-w-[280px] bg-slate-950 text-white rounded-xl border border-slate-800 shadow-2xl font-sans">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-800">
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                      SEARCHED PLACE
+                    </span>
+                    <span className="text-[10px] font-mono text-emerald-400">
+                      GPS LOCKED
+                    </span>
+                  </div>
+
+                  <h4 className="text-xs font-bold text-white mt-2 leading-tight">
+                    {searchedLocation.name}
+                  </h4>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {searchedLocation.formattedAddress}
+                  </p>
+
+                  <div className="mt-2.5 pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <span>COORDINATES:</span>
+                    <span className="text-cyan-400">
+                      {searchedLocation.lat.toFixed(4)}, {searchedLocation.lng.toFixed(4)}
+                    </span>
+                  </div>
+                </div>
+              </InfoWindow>
+            </>
           )}
         </Map>
       </div>
