@@ -247,7 +247,15 @@ export default defineConfig({
     host: '0.0.0.0',
     strictPort: true,
     watch: {
-      ignored: ['**/.playwright-cli/**', '**/.git/**', '**/dist/**', '**/.gmp_cache/**'],
+      ignored: [
+        '**/.playwright-cli/**',
+        '**/.git/**',
+        '**/dist/**',
+        '**/.gmp_cache/**',
+        '**/bun.lock',
+        '**/package-lock.json',
+        '**/.aistudio/**',
+      ],
     },
   },
 });
