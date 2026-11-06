@@ -8,6 +8,10 @@ interface SmartCityCanvasProps {
   selectedBinId: string | null;
   onSelectBin: (id: string) => void;
   onEmptyBin: (id: string) => void;
+  showHeatmap?: boolean;
+  heatmapFilter?: 'all' | 'elevated' | 'critical';
+  heatmapOpacity?: number;
+  onToggleHeatmap?: () => void;
 }
 
 export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
@@ -16,6 +20,10 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
   selectedBinId,
   onSelectBin,
   onEmptyBin,
+  showHeatmap = true,
+  heatmapFilter = 'all',
+  heatmapOpacity = 0.75,
+  onToggleHeatmap,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [activeView, setActiveView] = useState<'isometric' | 'top' | 'pedestrian'>('isometric');
@@ -376,6 +384,107 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
       bodyMesh.userData = { binId: bin.id };
     });
 
+    // 3D WASTE OVERFLOW HEATMAP OVERLAY LAYER
+    const heatmapGroup = new THREE.Group();
+    heatmapGroup.name = 'waste-overflow-heatmap';
+    scene.add(heatmapGroup);
+
+    const pulsingHazardRings: THREE.Mesh[] = [];
+    const pulsingHazardBeams: THREE.Mesh[] = [];
+
+    if (showHeatmap) {
+      bins.forEach((bin) => {
+        if (heatmapFilter === 'critical' && bin.fillLevel < 85) return;
+        if (heatmapFilter === 'elevated' && bin.fillLevel < 70) return;
+
+        const normX = ((bin.longitude - -122.4194) / 0.04) * 12;
+        const normZ = ((bin.latitude - 37.7749) / 0.02) * 12;
+        const posX = THREE.MathUtils.clamp(normX, -13, 13);
+        const posZ = THREE.MathUtils.clamp(normZ, -13, 13);
+
+        const isCrit = bin.fillLevel >= 85;
+        const isElev = bin.fillLevel >= 70 && bin.fillLevel < 85;
+
+        // Radius proportional to fill level and risk
+        const heatRadius = isCrit ? 4.5 : isElev ? 3.2 : 2.2;
+
+        // Procedural radial thermal gradient texture
+        const hCanvas = document.createElement('canvas');
+        hCanvas.width = 128;
+        hCanvas.height = 128;
+        const hCtx = hCanvas.getContext('2d')!;
+        const grad = hCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
+
+        if (isCrit) {
+          grad.addColorStop(0, 'rgba(255, 30, 30, 0.95)');
+          grad.addColorStop(0.35, 'rgba(239, 68, 68, 0.7)');
+          grad.addColorStop(0.7, 'rgba(245, 158, 11, 0.35)');
+          grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        } else if (isElev) {
+          grad.addColorStop(0, 'rgba(255, 180, 20, 0.9)');
+          grad.addColorStop(0.4, 'rgba(245, 158, 11, 0.6)');
+          grad.addColorStop(0.75, 'rgba(234, 179, 8, 0.25)');
+          grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.75)');
+          grad.addColorStop(0.4, 'rgba(16, 185, 129, 0.5)');
+          grad.addColorStop(0.8, 'rgba(16, 185, 129, 0.15)');
+          grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        }
+
+        hCtx.fillStyle = grad;
+        hCtx.fillRect(0, 0, 128, 128);
+
+        const heatTex = new THREE.CanvasTexture(hCanvas);
+        const heatGeo = new THREE.PlaneGeometry(heatRadius * 2, heatRadius * 2);
+        const heatMat = new THREE.MeshBasicMaterial({
+          map: heatTex,
+          transparent: true,
+          opacity: heatmapOpacity,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const heatMesh = new THREE.Mesh(heatGeo, heatMat);
+        heatMesh.rotation.x = -Math.PI / 2;
+        heatMesh.position.set(posX, 0.08, posZ);
+        heatmapGroup.add(heatMesh);
+
+        // Ground hazard pulsating ring for warning/critical overflow zones
+        if (isElev || isCrit) {
+          const ringGeo = new THREE.RingGeometry(heatRadius * 0.7, heatRadius * 0.88, 32);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: isCrit ? 0xff2222 : 0xf59e0b,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.65,
+            blending: THREE.AdditiveBlending,
+          });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = -Math.PI / 2;
+          ringMesh.position.set(posX, 0.09, posZ);
+          heatmapGroup.add(ringMesh);
+          pulsingHazardRings.push(ringMesh);
+        }
+
+        // Vertical holographic beacon pillar for critical bins
+        if (isCrit) {
+          const beamGeo = new THREE.CylinderGeometry(0.08, 0.35, 7, 16, 1, true);
+          const beamMat = new THREE.MeshBasicMaterial({
+            color: 0xff2244,
+            transparent: true,
+            opacity: 0.55,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          });
+          const beam = new THREE.Mesh(beamGeo, beamMat);
+          beam.position.set(posX, 3.6, posZ);
+          heatmapGroup.add(beam);
+          pulsingHazardBeams.push(beam);
+        }
+      });
+    }
+
     // COLLECTION TRUCKS (Animated moving along route lines)
     const truckGroup = new THREE.Group();
     scene.add(truckGroup);
@@ -534,6 +643,16 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
         }
       });
 
+      // Pulse 3D overflow heatmap rings and critical beacons
+      pulsingHazardRings.forEach((ring, idx) => {
+        const pulse = 1 + Math.sin(time * 3.2 + idx * 0.8) * 0.12;
+        ring.scale.set(pulse, pulse, 1);
+      });
+      pulsingHazardBeams.forEach((beam, idx) => {
+        const alpha = 0.4 + Math.sin(time * 4 + idx) * 0.25;
+        (beam.material as THREE.MeshBasicMaterial).opacity = alpha;
+      });
+
       if (autoRotate && !isDragging) {
         spherical.theta += delta * 0.15;
         updateCameraFromSpherical();
@@ -567,7 +686,7 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
       }
       renderer.dispose();
     };
-  }, [bins, selectedBinId, autoRotate]);
+  }, [bins, selectedBinId, autoRotate, showHeatmap, heatmapFilter, heatmapOpacity]);
 
   return (
     <div className="relative w-full h-[640px] lg:h-[720px] rounded-2xl overflow-hidden border border-emerald-500/20 shadow-2xl bg-[#060a12]">
@@ -609,6 +728,33 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
             <div>
               <span className="text-slate-500">FLEET:</span>{' '}
               <span className="text-cyan-400 font-bold">{vehicles.length} Trucks Active</span>
+            </div>
+          </div>
+        )}
+
+        {/* 3D Waste Overflow Heatmap Indicator & Legend */}
+        {showHeatmap && (
+          <div className="flex items-center gap-2.5 bg-slate-900/90 backdrop-blur-md px-3.5 py-2 rounded-xl border border-rose-500/40 shadow-xl text-xs font-mono text-white pointer-events-auto">
+            <div className="flex items-center gap-1.5 text-rose-400 font-bold">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+              </span>
+              <span>OVERFLOW HEATMAP ACTIVE</span>
+            </div>
+            <div className="hidden md:flex items-center gap-2 pl-2 border-l border-slate-800 text-[11px]">
+              <span className="flex items-center gap-1 text-rose-300 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-rose-500" />
+                <span>≥85% Hotspot</span>
+              </span>
+              <span className="flex items-center gap-1 text-amber-300 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                <span>70-84% Elevated</span>
+              </span>
+              <span className="flex items-center gap-1 text-emerald-300 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>&lt;70% Safe</span>
+              </span>
             </div>
           </div>
         )}
@@ -710,6 +856,19 @@ export const SmartCityCanvas: React.FC<SmartCityCanvasProps> = ({
         >
           📊 Telemetry HUD
         </button>
+
+        {onToggleHeatmap && (
+          <button
+            onClick={onToggleHeatmap}
+            className={`px-3 py-1.5 rounded-xl font-medium transition flex items-center gap-1.5 ${
+              showHeatmap
+                ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-bold shadow-lg shadow-rose-500/20'
+                : 'bg-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            <span>🔥 Overflow Heatmap</span>
+          </button>
+        )}
 
         <div className="h-4 w-px bg-slate-800 mx-1" />
 
