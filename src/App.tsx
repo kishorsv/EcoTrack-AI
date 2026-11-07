@@ -99,13 +99,22 @@ export const App: React.FC = () => {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 z-50 lg:hidden flex animate-fade-in">
             <div
               className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"
               onClick={() => setMobileMenuOpen(false)}
             />
-            <div className="relative z-10 w-64 bg-[#080d16] h-full shadow-2xl">
-              <Sidebar />
+            <div className="relative z-10 w-64 bg-[#080d16] h-full shadow-2xl flex flex-col">
+              <div className="absolute top-3 right-3 z-20">
+                <button
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"
+                  aria-label="Close mobile navigation"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <Sidebar onNavigate={() => setMobileMenuOpen(false)} />
             </div>
           </div>
         )}

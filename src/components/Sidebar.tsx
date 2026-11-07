@@ -29,8 +29,19 @@ import { useApp } from '../context/AppContext';
 import { PageId } from '../types';
 import { EcoTrackLogo } from './EcoTrackLogo';
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  onNavigate?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ onNavigate }) => {
   const { currentPage, navigateTo, unreadAlertsCount, user, userPoints, userRole, logout, currentCity } = useApp();
+
+  const handleNav = (id: PageId) => {
+    navigateTo(id);
+    if (onNavigate) {
+      onNavigate();
+    }
+  };
 
   const navGroups: {
     groupTitle: string;
@@ -87,7 +98,7 @@ export const Sidebar: React.FC = () => {
         {/* Brand Header */}
         <div className="p-4 border-b border-slate-800/80">
           <button
-            onClick={() => navigateTo('landing')}
+            onClick={() => handleNav('landing')}
             className="flex items-center justify-between w-full group text-left"
           >
             <EcoTrackLogo variant="sidebar" size="md" />
@@ -114,7 +125,7 @@ export const Sidebar: React.FC = () => {
                 return (
                   <button
                     key={item.id}
-                    onClick={() => navigateTo(item.id)}
+                    onClick={() => handleNav(item.id)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all group ${
                       isActive
                         ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-lg shadow-emerald-500/5'

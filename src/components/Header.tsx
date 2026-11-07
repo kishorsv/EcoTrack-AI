@@ -201,10 +201,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
         <button
           onClick={handleDownloadReport}
           disabled={generatingReport}
-          className="hidden lg:flex items-center gap-2 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition active:scale-95 disabled:opacity-50"
+          title="Download Official Municipal ESG Report (PDF)"
+          className="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition active:scale-95 disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5 text-emerald-400" />
-          <span>{generatingReport ? 'Compiling...' : 'PDF Report'}</span>
+          <span className="hidden sm:inline">{generatingReport ? 'Compiling...' : 'PDF Report'}</span>
         </button>
 
         {/* Notification Bell with Badge & Dropdown */}
