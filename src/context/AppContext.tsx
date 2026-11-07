@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import {
   SmartBin,
   Vehicle,
@@ -108,6 +108,7 @@ interface AppContextType {
   addWasteScan: (scan: WasteScanResult) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  isGoogleSigningIn: boolean;
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
   registerWithEmail: (email: string, pass: string, name: string, org?: string, role?: UserRole) => Promise<{ success: boolean; error?: string }>;
@@ -220,6 +221,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Module 7: EcoBot Chatbot state
   const [isEcoBotOpen, setIsEcoBotOpen] = useState(false);
+
+  // Google OAuth debounce & in-flight state
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
+  const isGoogleSigningInRef = useRef(false);
 
   const [selectedBinId, setSelectedBinId] = useState<string | null>('bin-101');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -362,6 +367,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const loginWithGoogle = async () => {
+    if (isGoogleSigningInRef.current) {
+      // Debounce and prevent concurrent duplicate popup requests
+      return;
+    }
+
+    isGoogleSigningInRef.current = true;
+    setIsGoogleSigningIn(true);
+
     try {
       const res = await signInWithPopup(auth, googleProvider);
       if (res.user) {
@@ -369,9 +382,33 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         navigateTo('dashboard');
       }
     } catch (err: any) {
-      console.error('Google sign-in error:', err);
-      showToast(err.message || 'Sign in failed. Using Operator session.');
+      const errorCode = err?.code || '';
+
+      if (errorCode === 'auth/cancelled-popup-request' || errorCode === 'auth/popup-closed-by-user') {
+        // Normal user cancellation or popup request debounce — do not log as fatal error
+        console.info('Google sign-in popup cancelled or closed.');
+        return;
+      }
+
+      if (errorCode === 'auth/popup-blocked') {
+        console.warn('Google sign-in popup blocked by browser settings.');
+        showToast('Google sign-in popup was blocked. Please allow popups or use 1-click Demo access.');
+        return;
+      }
+
+      if (errorCode === 'auth/unauthorized-domain') {
+        console.warn('Firebase Auth: Current domain is not in authorized domains. Falling back to sandbox session.');
+        showToast('Authorized domain required for live Google OAuth. Switched to Operator Sandbox.');
+        loginAsDemo('Super Admin');
+        return;
+      }
+
+      console.warn('Google sign-in fallback:', err?.message || err);
+      showToast('Sign-in unavailable. Using Operator Sandbox session.');
       loginAsDemo('Super Admin');
+    } finally {
+      isGoogleSigningInRef.current = false;
+      setIsGoogleSigningIn(false);
     }
   };
 
@@ -811,6 +848,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addWasteScan,
         markNotificationRead,
         markAllNotificationsRead,
+        isGoogleSigningIn,
         loginWithGoogle,
         loginWithEmail,
         registerWithEmail,

@@ -16,7 +16,7 @@ import { UserRole } from '../types';
 import { EcoTrackLogo } from '../components/EcoTrackLogo';
 
 export const SignUpPage: React.FC = () => {
-  const { registerWithEmail, loginWithGoogle, navigateTo, showToast } = useApp();
+  const { registerWithEmail, navigateTo, showToast } = useApp();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
