@@ -38,6 +38,8 @@ import {
   INITIAL_PREDICTIONS,
   INITIAL_CHALLENGES,
   INITIAL_LEADERBOARD,
+  handleFirestoreError,
+  OperationType,
 } from '../services/firebase';
 import {
   collection,
@@ -90,6 +92,7 @@ interface AppContextType {
   // Sustainability Rewards (Module 10)
   challenges: RewardChallenge[];
   claimChallengeReward: (id: string) => void;
+  deductPoints: (amount: number, reason?: string) => boolean;
   leaderboard: LeaderboardUser[];
   userPoints: number;
 
@@ -249,6 +252,68 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     return () => unsubscribe();
   }, []);
+
+  // Real-time Firestore sync for authenticated users
+  useEffect(() => {
+    if (!user || user.isDemo) return;
+
+    // 1. Sync Smart Bins
+    const unsubBins = onSnapshot(
+      collection(db, 'bins'),
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const loadedBins: SmartBin[] = [];
+          snapshot.forEach((d) => {
+            loadedBins.push({ id: d.id, ...d.data() } as SmartBin);
+          });
+          setBins(loadedBins);
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'bins');
+      }
+    );
+
+    // 2. Sync Citizen Complaints
+    const unsubComplaints = onSnapshot(
+      collection(db, 'citizen_complaints'),
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const loaded: CitizenComplaint[] = [];
+          snapshot.forEach((d) => {
+            loaded.push({ id: d.id, ...d.data() } as CitizenComplaint);
+          });
+          setComplaints(loaded);
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'citizen_complaints');
+      }
+    );
+
+    // 3. Sync Emergency Alerts
+    const unsubAlerts = onSnapshot(
+      collection(db, 'emergency_alerts'),
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const loaded: EmergencyAlert[] = [];
+          snapshot.forEach((d) => {
+            loaded.push({ id: d.id, ...d.data() } as EmergencyAlert);
+          });
+          setEmergencyAlerts(loaded);
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'emergency_alerts');
+      }
+    );
+
+    return () => {
+      unsubBins();
+      unsubComplaints();
+      unsubAlerts();
+    };
+  }, [user]);
 
   // Sync to local storage
   useEffect(() => {
@@ -520,6 +585,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setComplaints((prev) => [newComplaint, ...prev]);
     setUserPoints((p) => p + 50);
 
+    if (user && !user.isDemo) {
+      try {
+        await setDoc(doc(db, 'citizen_complaints', newId), newComplaint);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, 'citizen_complaints');
+      }
+    }
+
     // Also trigger an emergency alert if hazardous or major overflow
     if (complaintData.category === 'Hazardous Waste' || complaintData.category === 'Overflowing Bin') {
       const alert: EmergencyAlert = {
@@ -534,6 +607,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         incidentNotes: complaintData.description,
       };
       setEmergencyAlerts((prev) => [alert, ...prev]);
+
+      if (user && !user.isDemo) {
+        try {
+          await setDoc(doc(db, 'emergency_alerts', alert.id), alert);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, 'emergency_alerts');
+        }
+      }
     }
 
     showToast('Citizen report submitted! +50 EcoPoints awarded.');
@@ -552,18 +633,40 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : c
       )
     );
+
+    if (user && !user.isDemo) {
+      try {
+        await updateDoc(doc(db, 'citizen_complaints', id), {
+          status,
+          ...(adminNotes ? { adminNotes } : {}),
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `citizen_complaints/${id}`);
+      }
+    }
+
     showToast(`Complaint status updated to: ${status}`);
   };
 
   // Module 8: Emergency Alerts
-  const acknowledgeEmergencyAlert = (id: string) => {
+  const acknowledgeEmergencyAlert = async (id: string) => {
     setEmergencyAlerts((prev) =>
       prev.map((a) => (a.id === id ? { ...a, status: 'acknowledged' } : a))
     );
+
+    if (user && !user.isDemo) {
+      try {
+        await updateDoc(doc(db, 'emergency_alerts', id), { status: 'acknowledged' });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `emergency_alerts/${id}`);
+      }
+    }
+
     showToast('Incident acknowledged by command center');
   };
 
-  const resolveEmergencyAlert = (id: string, notes?: string) => {
+  const resolveEmergencyAlert = async (id: string, notes?: string) => {
     setEmergencyAlerts((prev) =>
       prev.map((a) =>
         a.id === id
@@ -575,10 +678,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : a
       )
     );
+
+    if (user && !user.isDemo) {
+      try {
+        await updateDoc(doc(db, 'emergency_alerts', id), {
+          status: 'resolved',
+          ...(notes ? { incidentNotes: notes } : {}),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `emergency_alerts/${id}`);
+      }
+    }
+
     showToast('Incident marked as resolved and closed.');
   };
 
-  const addEmergencyAlert = (alertData: Omit<EmergencyAlert, 'id' | 'timestamp' | 'status'>) => {
+  const addEmergencyAlert = async (alertData: Omit<EmergencyAlert, 'id' | 'timestamp' | 'status'>) => {
     const alert: EmergencyAlert = {
       ...alertData,
       id: `emg-${Date.now().toString().slice(-4)}`,
@@ -587,6 +702,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       cityId: currentCityId,
     };
     setEmergencyAlerts((prev) => [alert, ...prev]);
+
+    if (user && !user.isDemo) {
+      try {
+        await setDoc(doc(db, 'emergency_alerts', alert.id), alert);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, 'emergency_alerts');
+      }
+    }
+
     showToast(`EMERGENCY ALERT TRIGGERED: ${alert.title}`);
   };
 
@@ -618,6 +742,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
     setUserPoints((p) => p + challenge.points);
     showToast(`🎉 Challenge Completed! +${challenge.points} Points added to your account!`);
+  };
+
+  const deductPoints = (amount: number, reason?: string): boolean => {
+    if (userPoints < amount) {
+      showToast(`Insufficient EcoPoints balance. Required: ${amount}, Available: ${userPoints}`);
+      return false;
+    }
+    const updated = userPoints - amount;
+    setUserPoints(updated);
+    localStorage.setItem('ecotrack_points', updated.toString());
+    if (reason) {
+      showToast(`Redeemed ${amount} points: ${reason}`);
+    }
+    return true;
   };
 
   const unreadAlertsCount = notifications.filter((n) => !n.read).length + emergencyAlerts.filter((a) => a.status === 'active').length;
@@ -659,6 +797,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         challenges,
         claimChallengeReward,
+        deductPoints,
         leaderboard,
         userPoints,
 

@@ -138,6 +138,62 @@ export const WasteLabPage: React.FC = () => {
     },
   ];
 
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
+  const startCamera = async () => {
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+      }
+      setCameraActive(true);
+      showToast('Camera feed connected. Point at item and snap photo.');
+    } catch (err: any) {
+      console.warn('Camera error:', err);
+      setCameraError('Unable to access device camera. Please check camera permissions.');
+      showToast('Camera permission denied or camera not found.');
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    stopCamera();
+    setSelectedImage(dataUrl);
+    analyzeWasteImage(dataUrl, 'image/jpeg', 'Live Camera Snapshot');
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -172,7 +228,9 @@ export const WasteLabPage: React.FC = () => {
         }),
       });
 
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (data.fallback || !data.category) throw new Error(data.error || 'Fallback classification');
 
       const result: WasteScanResult = {
         category:
@@ -579,37 +637,98 @@ export const WasteLabPage: React.FC = () => {
           {/* Left 2 Cols: Upload and Analysis */}
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-[#080d16] border border-slate-800 rounded-3xl p-6 shadow-2xl">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800 gap-3">
                 <div>
                   <h3 className="text-sm font-bold text-white tracking-tight">
-                    Upload Waste Photograph for Gemini Analysis
+                    Upload or Capture Waste Item for Gemini AI Analysis
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Multi-modal computer vision model classifies 8 categories with hazardous waste alerts.
                   </p>
                 </div>
+                <div className="flex items-center gap-2">
+                  {!cameraActive ? (
+                    <button
+                      type="button"
+                      onClick={startCamera}
+                      className="px-3.5 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold border border-emerald-500/40 rounded-xl text-xs flex items-center gap-1.5 transition active:scale-95 shadow-sm"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>Use Device Camera</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={stopCamera}
+                      className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+                    >
+                      Close Camera
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* Upload Dropzone */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-4 border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-2xl p-8 text-center cursor-pointer transition bg-slate-950/40 hover:bg-emerald-950/5 group"
-              >
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                  accept="image/*"
-                  className="hidden"
-                />
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto group-hover:scale-110 transition">
-                  <Upload className="w-6 h-6" />
+              {cameraError && (
+                <div className="mt-3 p-3 bg-rose-950/40 border border-rose-500/40 rounded-xl text-xs text-rose-300 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>{cameraError}</span>
                 </div>
-                <h4 className="text-xs font-bold text-white mt-3">Click to browse or drop photograph</h4>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Supports JPG, PNG, WEBP, or live mobile camera capture
-                </p>
-              </div>
+              )}
+
+              {/* Active WebCam Live Stream Viewport */}
+              {cameraActive ? (
+                <div className="mt-4 relative bg-black rounded-2xl overflow-hidden border border-emerald-500/40 shadow-2xl flex flex-col items-center justify-center">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full max-h-[380px] object-cover"
+                  />
+                  <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg border border-slate-700 text-[10px] font-mono text-emerald-400 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                    <span>OPTICAL CAMERA STREAM ACTIVE</span>
+                  </div>
+                  <div className="p-4 bg-slate-950/90 w-full flex items-center justify-center gap-3 border-t border-slate-800">
+                    <button
+                      type="button"
+                      onClick={capturePhoto}
+                      className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg flex items-center gap-2 active:scale-95 transition"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span>Capture & Analyze Item</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={stopCamera}
+                      className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Upload Dropzone */
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="mt-4 border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-2xl p-8 text-center cursor-pointer transition bg-slate-950/40 hover:bg-emerald-950/5 group"
+                >
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileUpload}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto group-hover:scale-110 transition">
+                    <Upload className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-xs font-bold text-white mt-3">Click to browse or drop photograph</h4>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Supports JPG, PNG, WEBP, or live mobile camera capture
+                  </p>
+                </div>
+              )}
 
               {/* Quick Sample Selector */}
               <div className="mt-5">

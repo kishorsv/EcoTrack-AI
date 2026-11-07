@@ -45,12 +45,35 @@ function geminiApiPlugin(): Plugin {
         }
 
         try {
-          // Read request body
-          const chunks: Uint8Array[] = [];
-          for await (const chunk of req) {
-            chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-          }
-          const bodyStr = Buffer.concat(chunks).toString('utf-8');
+          // Read request body safely with timeout
+          const bodyStr: string = await new Promise((resolve) => {
+            const chunks: Buffer[] = [];
+            let finished = false;
+            const timer = setTimeout(() => {
+              if (!finished) {
+                finished = true;
+                resolve(Buffer.concat(chunks).toString('utf-8'));
+              }
+            }, 3000);
+
+            req.on('data', (chunk) => {
+              chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+            });
+            req.on('end', () => {
+              if (!finished) {
+                finished = true;
+                clearTimeout(timer);
+                resolve(Buffer.concat(chunks).toString('utf-8'));
+              }
+            });
+            req.on('error', () => {
+              if (!finished) {
+                finished = true;
+                clearTimeout(timer);
+                resolve('{}');
+              }
+            });
+          });
           const body = bodyStr ? JSON.parse(bodyStr) : {};
 
           const apiKey = process.env.GEMINI_API_KEY;
@@ -69,8 +92,6 @@ function geminiApiPlugin(): Plugin {
               },
             },
           });
-
-          const endpoint = req.url.replace('/api/gemini/', '');
 
           if (endpoint === 'classify') {
             // Waste image classification & segregation

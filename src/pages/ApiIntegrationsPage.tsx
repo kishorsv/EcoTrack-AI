@@ -240,13 +240,14 @@ export const ApiIntegrationsPage: React.FC = () => {
       if (integration.id === 'gemini-api') {
         const res = await fetch('/api/gemini/health');
         const data = await res.json();
+        const isOk = res.ok && data.status === 'operational';
         setAuditLogs((prev) => [
           {
             timestamp: new Date().toLocaleTimeString(),
             service: integration.name,
-            status: data.ok ? 'SUCCESS' : 'WARNING',
+            status: isOk ? 'SUCCESS' : 'WARNING',
             latency: 120,
-            message: `Health probe response: status ${res.status}`,
+            message: `Health probe response: status ${res.status} (${data.service || 'Ready'})`,
           },
           ...prev.slice(0, 9),
         ]);

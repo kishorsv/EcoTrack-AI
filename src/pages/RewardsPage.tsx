@@ -21,7 +21,7 @@ import {
 import { useApp } from '../context/AppContext';
 
 export const RewardsPage: React.FC = () => {
-  const { challenges, claimChallengeReward, leaderboard, userPoints, user, showToast } = useApp();
+  const { challenges, claimChallengeReward, deductPoints, leaderboard, userPoints, user, showToast } = useApp();
   const [filterCategory, setFilterCategory] = useState<string>('All');
   const [activeTab, setActiveTab] = useState<'challenges' | 'leaderboard' | 'store'>('challenges');
 
@@ -79,6 +79,9 @@ export const RewardsPage: React.FC = () => {
       showToast(`Need ${item.cost - userPoints} more points to redeem ${item.title}`);
       return;
     }
+    const success = deductPoints(item.cost, item.title);
+    if (!success) return;
+
     showToast(`🎉 Successfully redeemed: ${item.title}! Voucher voucher delivered to ${user?.email || 'account'}`);
     confetti({
       particleCount: 50,

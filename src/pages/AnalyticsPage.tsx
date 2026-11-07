@@ -43,7 +43,9 @@ export const AnalyticsPage: React.FC = () => {
         }),
       });
 
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (!data.executiveSummary) throw new Error(data.error || 'Report generation fallback');
       setReportData(data);
       showToast('AI Executive ESG Report Generated!');
     } catch (e) {

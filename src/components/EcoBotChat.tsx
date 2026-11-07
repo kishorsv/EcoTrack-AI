@@ -144,13 +144,15 @@ Ask me anything about:
         }),
       });
 
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      if (!data.reply) throw new Error(data.error || 'Empty reply');
       setMessages((prev) => [
         ...prev,
         {
           id: assistantMsgId,
           role: 'assistant',
-          text: data.reply || 'EcoTrack AI 2.0 has processed your request based on live city parameters.',
+          text: data.reply,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           isGrounded: true,
         },

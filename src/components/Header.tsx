@@ -17,6 +17,8 @@ import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
 import { EcoTrackLogo } from './EcoTrackLogo';
 
+import { generateAndDownloadPDFReport } from '../services/pdfReport';
+
 interface HeaderProps {
   onToggleMobileMenu?: () => void;
 }
@@ -37,6 +39,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
     userRole,
     switchRole,
     setIsEcoBotOpen,
+    bins,
   } = useApp();
 
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
@@ -46,28 +49,19 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu }) => {
 
   const handleDownloadReport = async () => {
     setGeneratingReport(true);
-    showToast('AI compiling sustainability & operational metrics...');
+    showToast('Compiling official ESG & operational sustainability PDF...');
     try {
-      const res = await fetch('/api/gemini/generate-report', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          period: 'Monthly Urban Cycle (Jun 2024)',
-          totalBins: currentCity.activeBins,
-          totalCollectedTons: '1,248.5',
-          diversionRate: currentCity.diversionRate.toString(),
-          topZone: `${currentCity.name} Central Sector`,
-        }),
+      generateAndDownloadPDFReport({
+        city: currentCity,
+        bins,
+        dateRange: 'Quarterly Municipal Audit',
       });
-
-      const data = await res.json();
-      setGeneratingReport(false);
-      showToast('Report compiled successfully! Switching to Analytics & ESG view.');
-      navigateTo('analytics');
+      showToast(`Sustainability Report downloaded for ${currentCity.name}!`);
     } catch (e) {
+      console.error('PDF generation error:', e);
+      showToast('Error generating PDF report.');
+    } finally {
       setGeneratingReport(false);
-      showToast('Downloaded operational report summary.');
-      navigateTo('analytics');
     }
   };
 
